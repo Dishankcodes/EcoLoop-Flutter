@@ -349,10 +349,17 @@ class _PaymentState extends State<Payment> {
       _gatewayCallbackHandled = false;
       _razorpayCheckoutLaunched = false;
 
-      final gatewayResponse = await EcoLoopApi.instance.post(
-        '/payments/razorpay/create-order',
-        {'paymentIds': paymentIds},
-      );
+      // The server prepares the Razorpay order together with the order batch
+      // (one round trip instead of two). Older backends do not, so fall back.
+      final prepared = data['razorpay'];
+      final dynamic gatewayResponse =
+          prepared is Map &&
+              '${prepared['razorpayOrderId'] ?? ''}'.trim().isNotEmpty
+          ? prepared
+          : await EcoLoopApi.instance.post(
+              '/payments/razorpay/create-order',
+              {'paymentIds': paymentIds},
+            );
       final gateway = _asMap(_responseData(gatewayResponse));
       final keyId = '${gateway['keyId'] ?? ''}'.trim();
       _gatewayOrderId = '${gateway['razorpayOrderId'] ?? ''}'.trim();
@@ -430,7 +437,8 @@ class _PaymentState extends State<Payment> {
     try {
       // Reuse an existing unpaid Razorpay payment for this order when possible.
       // The backend also enforces this idempotently for concurrent/repeated taps.
-      final dynamic paymentsResponse = await EcoLoopApi.instance.get(
+      // Must be the latest list: an old copy could reuse a cancelled payment.
+      final dynamic paymentsResponse = await EcoLoopApi.instance.getFresh(
         '/payments',
       );
       final dynamic rawPayments = paymentsResponse is Map

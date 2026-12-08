@@ -6,6 +6,8 @@ import '../../../app_theme/user/app_text_styles.dart';
 import '../profile/add_address.dart';
 import 'marketplace.dart';
 import 'payment.dart';
+import '../../../services/location_data_cache.dart';
+import '../../../shared_preferences_util.dart';
 
 /// User checkout. The layout follows the artist checkout design language,
 /// while all addresses and suggested products are loaded from the EcoLoop API.
@@ -57,6 +59,10 @@ class _CheckoutState extends State<Checkout> {
   @override
   void initState() {
     super.initState();
+    // Have states/cities ready for the Add Address form.
+    LocationDataCache.instance.prefetch(
+      stateName: Prefs.getString('userState'),
+    );
     _couponCode = widget.initialCouponCode?.trim().toUpperCase();
     if (_couponCode != null &&
         !{'RECYCLE20', 'LOOP50', 'ECO100'}.contains(_couponCode)) {
@@ -729,6 +735,22 @@ class _CheckoutState extends State<Checkout> {
       // Also support older AddAddress pages that return the saved address map.
       if (result is Map) {
         final returned = _asMap(result);
+        // Show and select the saved address immediately (the server already
+        // returned it); the list below then refreshes from the server.
+        final savedId =
+            returned['addressId'] ?? returned['address_id'] ?? returned['id'];
+        if (savedId != null && savedId.toString().trim().isNotEmpty) {
+          final saved = <String, dynamic>{...returned, 'addressId': savedId};
+          setState(() {
+            _addresses = <Map<String, dynamic>>[
+              saved,
+              ..._addresses.where(
+                (a) => a['addressId'].toString() != savedId.toString(),
+              ),
+            ];
+            _selectedAddressId = savedId.toString();
+          });
+        }
         await _loadAddresses(showLoading: true, attempts: 3);
         if (!mounted) return;
         final returnedId =
@@ -1305,6 +1327,21 @@ class _CheckoutState extends State<Checkout> {
 
     setState(() => _proceeding = true);
     try {
+      // Start every product check at once (they used to run one after another,
+      // about 2 seconds each). Results are still checked below in cart order,
+      // so the same item and message are reported as before.
+      final validations = <int, Future<Object?>>{};
+      for (final item in _items) {
+        final itemId = int.tryParse(
+          (item['productId'] ?? item['product_id'] ?? item['id'] ?? '')
+              .toString(),
+        );
+        if (itemId != null && itemId > 0) {
+          validations[itemId] ??= _api
+              .get('/products/$itemId/validate')
+              .then<Object?>((value) => value, onError: (Object e) => e);
+        }
+      }
       // Ensure account ownership data is available before allowing payment.
       await _loadCurrentAccountAndOwnProducts();
       // Re-read authoritative product data just before checkout. The server
@@ -1327,7 +1364,11 @@ class _CheckoutState extends State<Checkout> {
         if (numericId == null || numericId <= 0 || quantity < 1) {
           throw Exception('A cart item has an invalid product ID or quantity.');
         }
-        final response = await _api.get('/products/$numericId/validate');
+        final dynamic response =
+            await (validations[numericId] ??
+                _api.get('/products/$numericId/validate'));
+        if (response is Exception) throw response;
+        if (response is Error) throw response;
         final root = _asMap(response);
         final product = _asMap(root['data'] ?? root['product'] ?? response);
         if (product.isEmpty) {

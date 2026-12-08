@@ -8,6 +8,7 @@ import '../../../services/ecoloop_api.dart';
 import '../buy_products/product_details.dart';
 import '../reviews/seller_reviews.dart';
 import '../reviews/write_seller_review.dart';
+import '../../../widgets/photo_viewer.dart';
 
 /// Converts backend timestamps into readable local review dates.
 /// Examples: "Today, 3:02 PM", "Yesterday, 7:20 PM", "21 Oct, 9:19 AM".
@@ -636,19 +637,26 @@ class _ArtistProfileState extends State<ArtistProfile> {
       ),
       child: Column(
         children: [
-          CircleAvatar(
-            radius: 48,
-            backgroundColor: ArtistColors.light,
-            backgroundImage: _avatar.isNotEmpty ? NetworkImage(_avatar) : null,
-            child: _avatar.isEmpty
-                ? Text(
-                    _name.trim().isEmpty ? 'R' : _name.trim()[0].toUpperCase(),
-                    style: ArtistTextStyles.title.copyWith(
-                      fontSize: 34,
-                      color: ArtistColors.primary,
-                    ),
-                  )
-                : null,
+          TapToZoom(
+            urls: <String>[_avatar],
+            child: CircleAvatar(
+              radius: 48,
+              backgroundColor: ArtistColors.light,
+              backgroundImage: _avatar.isNotEmpty
+                  ? NetworkImage(_avatar)
+                  : null,
+              child: _avatar.isEmpty
+                  ? Text(
+                      _name.trim().isEmpty
+                          ? 'R'
+                          : _name.trim()[0].toUpperCase(),
+                      style: ArtistTextStyles.title.copyWith(
+                        fontSize: 34,
+                        color: ArtistColors.primary,
+                      ),
+                    )
+                  : null,
+            ),
           ),
           const SizedBox(height: 12),
           Row(
@@ -1414,9 +1422,20 @@ class _PortfolioCard extends StatelessWidget {
                   height: 270,
                   child: Row(
                     children: [
-                      Expanded(child: _image(before, 'BEFORE')),
+                      Expanded(
+                        child: TapToZoom(
+                          urls: <String>[before, after],
+                          child: _image(before, 'BEFORE'),
+                        ),
+                      ),
                       Container(width: 2, color: ArtistColors.surface),
-                      Expanded(child: _image(after, 'AFTER')),
+                      Expanded(
+                        child: TapToZoom(
+                          urls: <String>[before, after],
+                          index: 1,
+                          child: _image(after, 'AFTER'),
+                        ),
+                      ),
                     ],
                   ),
                 ),

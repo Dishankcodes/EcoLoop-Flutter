@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app_theme/user/app_colors.dart';
 import '../../../services/ecoloop_api.dart';
+import '../../../widgets/photo_viewer.dart';
 
 class WriteReview extends StatefulWidget {
   final Map<String, dynamic> product;
@@ -190,34 +191,41 @@ class _WriteReviewState extends State<WriteReview> {
       );
     }
 
-    return Image.network(
-      imageUrl,
-      width: 66,
-      height: 66,
-      fit: BoxFit.cover,
-      errorBuilder: (_, __, ___) => const ColoredBox(
-        color: AppColors.light,
-        child: Center(
-          child: Icon(Icons.image_outlined, color: AppColors.primary, size: 28),
-        ),
-      ),
-      loadingBuilder: (context, child, progress) {
-        if (progress == null) return child;
-
-        return const ColoredBox(
+    return TapToZoom(
+      urls: <String>[imageUrl],
+      child: Image.network(
+        imageUrl,
+        width: 66,
+        height: 66,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => const ColoredBox(
           color: AppColors.light,
           child: Center(
-            child: SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: AppColors.primary,
-              ),
+            child: Icon(
+              Icons.image_outlined,
+              color: AppColors.primary,
+              size: 28,
             ),
           ),
-        );
-      },
+        ),
+        loadingBuilder: (context, child, progress) {
+          if (progress == null) return child;
+
+          return const ColoredBox(
+            color: AppColors.light,
+            child: Center(
+              child: SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 

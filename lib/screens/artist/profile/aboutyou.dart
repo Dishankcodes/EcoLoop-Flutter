@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../app_theme/artist/artist_colors.dart';
 import '../../../app_theme/artist/artist_text_styles.dart';
 import '../../../services/ecoloop_api.dart';
+import '../../../widgets/photo_viewer.dart';
 
 /// Shows the signed-in artist's real customer reviews and rating information.
 /// No sample review names, comments, dates, or rating counts are generated here.
@@ -343,13 +344,16 @@ class _AboutYouState extends State<AboutYou> {
                     color: ArtistColors.primary,
                     size: 34,
                   )
-                : Image.network(
-                    photo,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const Icon(
-                      Icons.person_rounded,
-                      color: ArtistColors.primary,
-                      size: 34,
+                : TapToZoom(
+                    urls: <String>[photo],
+                    child: Image.network(
+                      photo,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const Icon(
+                        Icons.person_rounded,
+                        color: ArtistColors.primary,
+                        size: 34,
+                      ),
                     ),
                   ),
           ),

@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 
 import '../../../app_theme/artist/artist_colors.dart';
 import '../../../app_theme/artist/artist_text_styles.dart';
+import '../../../services/ecoloop_api.dart';
 import '../../../shared_preferences_util.dart';
 import 'add_address.dart';
+import '../../../services/location_data_cache.dart';
 
 class AddressList extends StatefulWidget {
   const AddressList({super.key});
@@ -40,6 +42,10 @@ class _AddressListState extends State<AddressList> {
   @override
   void initState() {
     super.initState();
+    // Have states/cities ready for the Add Address form.
+    LocationDataCache.instance.prefetch(
+      stateName: Prefs.getString('userState'),
+    );
     final key = _token;
     final cached = _addressCache[key];
     if (key.isNotEmpty && cached != null) {
@@ -260,6 +266,7 @@ class _AddressListState extends State<AddressList> {
         );
       }
 
+      EcoLoopApi.instance.invalidatePath('/addresses');
       return result['data'] is Map
           ? Map<String, dynamic>.from(result['data'])
           : result;

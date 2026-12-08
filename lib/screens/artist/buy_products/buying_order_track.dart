@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app_theme/artist/artist_colors.dart';
 import '../../../app_theme/artist/artist_text_styles.dart';
+import '../../../widgets/photo_viewer.dart';
 
 /// Screen providing real-time tracking updates,
 /// timeline progress, and delivery details for an order.
@@ -708,14 +709,20 @@ class _OrderTrackingState extends State<OrderTracking> {
                           .isNotEmpty
                       ? ClipRRect(
                           borderRadius: BorderRadius.circular(14),
-                          child: Image.network(
-                            (_order['productImage'] ?? _order['imageUrl'])
-                                .toString(),
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Icon(
-                              productIcon,
-                              size: 35,
-                              color: ArtistColors.primary,
+                          child: TapToZoom(
+                            urls: <String>[
+                              (_order['productImage'] ?? _order['imageUrl'])
+                                  .toString(),
+                            ],
+                            child: Image.network(
+                              (_order['productImage'] ?? _order['imageUrl'])
+                                  .toString(),
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Icon(
+                                productIcon,
+                                size: 35,
+                                color: ArtistColors.primary,
+                              ),
                             ),
                           ),
                         )

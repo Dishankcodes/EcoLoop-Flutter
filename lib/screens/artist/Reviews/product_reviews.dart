@@ -4,6 +4,7 @@ import '../../../app_theme/artist/artist_colors.dart';
 import '../../../app_theme/artist/artist_text_styles.dart';
 import '../../../services/ecoloop_api.dart';
 import 'write_review.dart';
+import '../../../widgets/photo_viewer.dart';
 
 class ProductReviews extends StatefulWidget {
   final Map<String, dynamic> product;
@@ -304,7 +305,7 @@ class _ProductReviewsState extends State<ProductReviews> {
                       Icons.image_outlined,
                       color: ArtistColors.primary,
                     )
-                  : Image.network(
+                  : TapToZoom(urls: <String>[imageUrl], child: Image.network(
                       imageUrl,
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) {
@@ -313,7 +314,7 @@ class _ProductReviewsState extends State<ProductReviews> {
                           color: ArtistColors.primary,
                         );
                       },
-                    ),
+                    )),
             ),
           ),
           const SizedBox(width: 12),

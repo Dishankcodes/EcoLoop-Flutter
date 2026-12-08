@@ -8,6 +8,7 @@ import '../reviews/write_review.dart';
 import '../reviews/write_seller_review.dart';
 import 'order_tracking.dart';
 import 'payment.dart';
+import '../../../widgets/photo_viewer.dart';
 
 /// Screen displaying comprehensive details and status tracking for a purchased order.
 class BuyingOrderDetails extends StatefulWidget {
@@ -1176,26 +1177,29 @@ class _BuyingOrderDetailsState extends State<BuyingOrderDetails> {
                   clipBehavior: Clip.antiAlias,
                   child: _productImageUrl == null
                       ? Icon(productIcon, size: 38, color: AppColors.primary)
-                      : Image.network(
-                          _productImageUrl!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Icon(
-                            productIcon,
-                            size: 38,
-                            color: AppColors.primary,
-                          ),
-                          loadingBuilder: (context, child, progress) =>
-                              progress == null
-                              ? child
-                              : const Center(
-                                  child: SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
+                      : TapToZoom(
+                          urls: <String>[_productImageUrl!],
+                          child: Image.network(
+                            _productImageUrl!,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Icon(
+                              productIcon,
+                              size: 38,
+                              color: AppColors.primary,
+                            ),
+                            loadingBuilder: (context, child, progress) =>
+                                progress == null
+                                ? child
+                                : const Center(
+                                    child: SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
                                     ),
                                   ),
-                                ),
+                          ),
                         ),
                 ),
                 const SizedBox(width: 13),

@@ -4,6 +4,7 @@ import '../../../app_theme/artist/artist_colors.dart';
 import '../../../app_theme/artist/artist_text_styles.dart';
 import '../../../services/ecoloop_api.dart';
 import 'edit_product.dart';
+import '../../../widgets/photo_viewer.dart';
 
 class ListingDetails extends StatefulWidget {
   final Map<String, dynamic> listing;
@@ -367,32 +368,35 @@ class _ListingDetailsState extends State<ListingDetails> {
     return SizedBox(
       height: 270,
       width: double.infinity,
-      child: Image.network(
-        imageUrl,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) {
-          return Container(
-            color: ArtistColors.light,
-            child: const Icon(
-              Icons.image_not_supported_outlined,
-              size: 70,
-              color: ArtistColors.primary,
-            ),
-          );
-        },
-        loadingBuilder: (context, child, progress) {
-          if (progress == null) return child;
-
-          return Container(
-            color: ArtistColors.light,
-            child: const Center(
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
+      child: TapToZoom(
+        urls: <String>[imageUrl],
+        child: Image.network(
+          imageUrl,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) {
+            return Container(
+              color: ArtistColors.light,
+              child: const Icon(
+                Icons.image_not_supported_outlined,
+                size: 70,
                 color: ArtistColors.primary,
               ),
-            ),
-          );
-        },
+            );
+          },
+          loadingBuilder: (context, child, progress) {
+            if (progress == null) return child;
+
+            return Container(
+              color: ArtistColors.light,
+              child: const Center(
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: ArtistColors.primary,
+                ),
+              ),
+            );
+          },
+        ),
       ),
     );
   }

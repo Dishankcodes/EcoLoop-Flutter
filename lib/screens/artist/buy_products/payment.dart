@@ -266,7 +266,10 @@ class _PaymentState extends State<Payment> {
         if (orderId == null || orderId <= 0) {
           throw Exception('This order has no valid ID. Refresh Buying Orders.');
         }
-        final paymentResponse = await EcoLoopApi.instance.get('/payments');
+        // Must be the latest list: an old copy could reuse a cancelled payment.
+        final paymentResponse = await EcoLoopApi.instance.getFresh(
+          '/payments',
+        );
         final dynamic paymentRows = paymentResponse is Map
             ? (paymentResponse['payments'] ?? paymentResponse['data'] ?? [])
             : paymentResponse;
@@ -385,10 +388,17 @@ class _PaymentState extends State<Payment> {
       }
 
       _gatewayCallbackHandled = false;
-      final gatewayResponse = await EcoLoopApi.instance.post(
-        '/payments/razorpay/create-order',
-        {'paymentIds': paymentIds},
-      );
+      // The server prepares the Razorpay order together with the order batch
+      // (one round trip instead of two). Older backends do not, so fall back.
+      final prepared = data['razorpay'];
+      final dynamic gatewayResponse =
+          prepared is Map &&
+              '${prepared['razorpayOrderId'] ?? ''}'.trim().isNotEmpty
+          ? prepared
+          : await EcoLoopApi.instance.post(
+              '/payments/razorpay/create-order',
+              {'paymentIds': paymentIds},
+            );
       final gateway = _asMap(_responseData(gatewayResponse));
       final keyId = '${gateway['keyId'] ?? ''}'.trim();
       _gatewayOrderId = '${gateway['razorpayOrderId'] ?? ''}'.trim();

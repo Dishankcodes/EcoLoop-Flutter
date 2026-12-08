@@ -4,6 +4,7 @@ import '../../../app_theme/artist/artist_colors.dart';
 import '../../../app_theme/artist/artist_text_styles.dart';
 import '../../../services/ecoloop_api.dart';
 import '../../../widgets/back_button.dart';
+import '../../../widgets/photo_viewer.dart';
 
 /// Public portfolio grid. Use artistId on artist profiles or productId on product details.
 class PublicArtistPortfolioPage extends StatefulWidget {
@@ -310,14 +311,17 @@ class _PublicPortfolioDetailPageState extends State<PublicPortfolioDetailPage> {
                       color: ArtistColors.primary,
                     ),
                   )
-                : Image.network(
-                    url,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      color: ArtistColors.light,
-                      child: const Icon(
-                        Icons.image_not_supported_outlined,
-                        color: ArtistColors.primary,
+                : TapToZoom(
+                    urls: <String>[url],
+                    child: Image.network(
+                      url,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        color: ArtistColors.light,
+                        child: const Icon(
+                          Icons.image_not_supported_outlined,
+                          color: ArtistColors.primary,
+                        ),
                       ),
                     ),
                   ),

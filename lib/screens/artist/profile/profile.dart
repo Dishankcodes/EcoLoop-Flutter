@@ -25,6 +25,7 @@ import 'followers.dart';
 import 'following_list.dart';
 import 'notification.dart';
 import 'settings.dart';
+import '../../../widgets/photo_viewer.dart';
 
 /// Artist profile backed by the live Apps Script / Google Sheets API.
 /// Profile details come from GET /profile and business numbers from
@@ -369,28 +370,33 @@ class _ProfileState extends State<Profile> {
             ),
             clipBehavior: Clip.antiAlias,
             child: _photoUrl.isNotEmpty
-                ? Image.network(
-                    _displayableProfilePhotoUrl(_photoUrl),
-                    key: ValueKey<String>(
+                ? TapToZoom(
+                    urls: <String>[_displayableProfilePhotoUrl(_photoUrl)],
+                    child: Image.network(
                       _displayableProfilePhotoUrl(_photoUrl),
-                    ),
-                    fit: BoxFit.cover,
-                    frameBuilder:
-                        (context, child, frame, wasSynchronouslyLoaded) {
-                          if (wasSynchronouslyLoaded || frame != null)
-                            return child;
-                          return const Center(
-                            child: SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                          );
-                        },
-                    errorBuilder: (_, __, ___) => const Icon(
-                      Icons.person_rounded,
-                      size: 48,
-                      color: ArtistColors.primary,
+                      key: ValueKey<String>(
+                        _displayableProfilePhotoUrl(_photoUrl),
+                      ),
+                      fit: BoxFit.cover,
+                      frameBuilder:
+                          (context, child, frame, wasSynchronouslyLoaded) {
+                            if (wasSynchronouslyLoaded || frame != null)
+                              return child;
+                            return const Center(
+                              child: SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            );
+                          },
+                      errorBuilder: (_, __, ___) => const Icon(
+                        Icons.person_rounded,
+                        size: 48,
+                        color: ArtistColors.primary,
+                      ),
                     ),
                   )
                 : const Icon(

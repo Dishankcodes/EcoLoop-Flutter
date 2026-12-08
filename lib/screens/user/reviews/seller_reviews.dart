@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../app_theme/user/app_colors.dart';
 import '../../../services/ecoloop_api.dart';
 import 'rating_summary.dart';
+import '../../../widgets/photo_viewer.dart';
 
 /// Displays real seller/ReMaker reviews from the EcoLoop Apps Script backend.
 ///
@@ -667,17 +668,20 @@ class _SellerReviewsState extends State<SellerReviews> {
       ),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 30,
-            backgroundColor: AppColors.light,
-            backgroundImage: image.isEmpty ? null : NetworkImage(image),
-            child: image.isEmpty
-                ? const Icon(
-                    Icons.person_outline_rounded,
-                    color: AppColors.primary,
-                    size: 30,
-                  )
-                : null,
+          TapToZoom(
+            urls: <String>[image],
+            child: CircleAvatar(
+              radius: 30,
+              backgroundColor: AppColors.light,
+              backgroundImage: image.isEmpty ? null : NetworkImage(image),
+              child: image.isEmpty
+                  ? const Icon(
+                      Icons.person_outline_rounded,
+                      color: AppColors.primary,
+                      size: 30,
+                    )
+                  : null,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(

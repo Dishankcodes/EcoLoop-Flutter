@@ -8,6 +8,7 @@ import '../../../app_theme/artist/artist_text_styles.dart';
 import '../../../models/location/city_model.dart';
 import '../../../models/location/state_model.dart';
 import '../../../services/location_data_cache.dart';
+import '../../../services/ecoloop_api.dart';
 import '../../../shared_preferences_util.dart';
 
 class AddAddress extends StatefulWidget {
@@ -452,6 +453,8 @@ class _AddAddressState extends State<AddAddress> {
 
       if (!mounted) return;
       _showMessage(widget.isEditing ? 'Address updated.' : 'Address saved.');
+      // Other screens (checkout, address list) must not reuse the old list.
+      EcoLoopApi.instance.invalidatePath('/addresses');
       Navigator.pop(context, {
         ...payload,
         ...data,

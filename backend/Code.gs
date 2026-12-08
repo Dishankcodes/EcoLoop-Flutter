@@ -6500,10 +6500,11 @@ function testRazorpayCredentials() {
 // - Product create/edit validation; artist photo removal on edit works.
 // - AI chat: minimal thinking, model fallback, 512-token answers, accurate
 //   EcoLoop facts, chat saved without waiting for the script lock.
-// - GET /health returns "performancePatch": "2" when this version is live.
+// - Online checkout creates the orders and the Razorpay order in one request.
+// - GET /health returns "performancePatch": "3" when this version is live.
 // ===========================================================================
 
-var PERF_PATCH_VERSION = '2';
+var PERF_PATCH_VERSION = '3';
 
 // Sheets whose changes affect the public GET /products response.
 var PRODUCT_LISTING_SHEETS_ = {
@@ -7097,6 +7098,14 @@ function doPost(e) {
     const token = String(body.token || params.token || '');
 
     const changed = preflightRequest_(method, path, token, body);
+
+    // Online checkout: create the orders and the Razorpay order in ONE
+    // request, saving the app a second ~2 second round trip.
+    if (method === 'POST' && path === '/orders/batch' &&
+        String(body.paymentMethod || '').toLowerCase() === 'razorpay') {
+      return response_(ordersBatchWithRazorpay_(token, body));
+    }
+
     const event = changed ? eventWithBody_(e, params, body) : e;
     const output = processRequest_(event, 'POST');
 
@@ -7111,6 +7120,31 @@ function doPost(e) {
   } catch (error) {
     console.error(error && error.stack ? error.stack : error);
     return errorResponse_(error.message || String(error), error.code || 500);
+  }
+}
+
+/**
+ * Same as POST /orders/batch, plus the Razorpay order the app would request
+ * next (POST /payments/razorpay/create-order) under "razorpay". If preparing
+ * Razorpay fails, the orders are still returned without it and the app falls
+ * back to the separate call, exactly as before.
+ */
+function ordersBatchWithRazorpay_(token, body) {
+  const result = createOrdersBatch_(token, body);
+  if (!result || typeof result !== 'object') return result;
+  try {
+    const paymentIds = (Array.isArray(result.payments) ? result.payments : [])
+      .map(function (payment) { return Number(payment && (payment.paymentId || payment.id)); })
+      .filter(function (id) { return Number.isInteger(id) && id > 0; });
+    if (!paymentIds.length) return result;
+    const gateway = createRazorpayOrder_(token, { paymentIds: paymentIds });
+    const out = {};
+    Object.keys(result).forEach(function (key) { out[key] = result[key]; });
+    out.razorpay = gateway;
+    return out;
+  } catch (error) {
+    console.error('Razorpay order could not be prepared with the batch: ' + error);
+    return result;
   }
 }
 

@@ -8,6 +8,7 @@ import '../../../services/ecoloop_api.dart';
 import '../buy_products/seller_profile.dart';
 import '../profile/artist_profile.dart';
 import 'selling_order_status.dart';
+import '../../../widgets/photo_viewer.dart';
 
 class SellingOrderDetails extends StatefulWidget {
   final Map<String, dynamic> order;
@@ -774,19 +775,22 @@ class _SellingOrderDetailsState extends State<SellingOrderDetails> {
                               color: ArtistColors.primary,
                             ),
                           )
-                        : Image.network(
-                            productImage,
-                            fit: BoxFit.cover,
-                            filterQuality: FilterQuality.low,
-                            errorBuilder: (context, error, stackTrace) =>
-                                Container(
-                                  color: ArtistColors.light,
-                                  child: const Icon(
-                                    Icons.broken_image_outlined,
-                                    size: 32,
-                                    color: ArtistColors.primary,
+                        : TapToZoom(
+                            urls: <String>[productImage],
+                            child: Image.network(
+                              productImage,
+                              fit: BoxFit.cover,
+                              filterQuality: FilterQuality.low,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  Container(
+                                    color: ArtistColors.light,
+                                    child: const Icon(
+                                      Icons.broken_image_outlined,
+                                      size: 32,
+                                      color: ArtistColors.primary,
+                                    ),
                                   ),
-                                ),
+                            ),
                           ),
                   ),
                 ),

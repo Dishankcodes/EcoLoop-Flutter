@@ -7,6 +7,7 @@ import '../../../app_theme/artist/artist_text_styles.dart';
 import '../../../services/ecoloop_api.dart';
 import '../reviews/seller_reviews.dart';
 import 'product_details.dart';
+import '../../../widgets/photo_viewer.dart';
 
 class SellerProfile extends StatefulWidget {
   const SellerProfile({super.key, required this.seller});
@@ -316,7 +317,7 @@ class _SellerProfileState extends State<SellerProfile> {
                 ),
                 child: hasImage
                     ? ClipOval(
-                        child: Image.network(
+                        child: TapToZoom(urls: <String>[sellerImage], child: Image.network(
                           sellerImage,
                           width: 94,
                           height: 94,
@@ -324,7 +325,7 @@ class _SellerProfileState extends State<SellerProfile> {
                           errorBuilder: (context, error, stackTrace) {
                             return _buildSellerInitial(sellerName);
                           },
-                        ),
+                        )),
                       )
                     : _buildSellerInitial(sellerName),
               ),

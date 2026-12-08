@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../app_theme/user/app_colors.dart';
 import '../../../services/ecoloop_api.dart';
 import 'selling_order_status.dart';
+import '../../../widgets/photo_viewer.dart';
 
 class SellingOrderDetails extends StatefulWidget {
   final Map<String, dynamic> order;
@@ -451,13 +452,16 @@ class _SellingOrderDetailsState extends State<SellingOrderDetails> {
                               borderRadius: BorderRadius.circular(16),
                             ),
                             child: image.isNotEmpty
-                                ? Image.network(
-                                    image,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => const Icon(
-                                      Icons.storefront_outlined,
-                                      color: AppColors.primary,
-                                      size: 28,
+                                ? TapToZoom(
+                                    urls: <String>[image],
+                                    child: Image.network(
+                                      image,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => const Icon(
+                                        Icons.storefront_outlined,
+                                        color: AppColors.primary,
+                                        size: 28,
+                                      ),
                                     ),
                                   )
                                 : const Icon(
@@ -641,13 +645,16 @@ class _SellingOrderDetailsState extends State<SellingOrderDetails> {
                               borderRadius: BorderRadius.circular(15),
                             ),
                             child: image.isNotEmpty
-                                ? Image.network(
-                                    image,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => const Icon(
-                                      Icons.inventory_2_outlined,
-                                      size: 34,
-                                      color: AppColors.primary,
+                                ? TapToZoom(
+                                    urls: <String>[image],
+                                    child: Image.network(
+                                      image,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => const Icon(
+                                        Icons.inventory_2_outlined,
+                                        size: 34,
+                                        color: AppColors.primary,
+                                      ),
                                     ),
                                   )
                                 : const Icon(

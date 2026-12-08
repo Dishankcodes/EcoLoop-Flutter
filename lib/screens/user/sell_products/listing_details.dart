@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../app_theme/user/app_colors.dart';
 import '../../../services/ecoloop_api.dart';
 import 'edit_listing.dart';
+import '../../../widgets/photo_viewer.dart';
 
 class ListingDetails extends StatefulWidget {
   final Map<String, dynamic> listing;
@@ -244,13 +245,19 @@ class _ListingDetailsState extends State<ListingDetails> {
             child:
                 _images.isNotEmpty &&
                     _images.first.toString().startsWith('http')
-                ? Image.network(
-                    _images.first.toString(),
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const Icon(
-                      Icons.inventory_2_outlined,
-                      size: 80,
-                      color: AppColors.primary,
+                ? TapToZoom(
+                    urls: _images
+                        .map((e) => e.toString())
+                        .where((e) => e.startsWith('http'))
+                        .toList(),
+                    child: Image.network(
+                      _images.first.toString(),
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const Icon(
+                        Icons.inventory_2_outlined,
+                        size: 80,
+                        color: AppColors.primary,
+                      ),
                     ),
                   )
                 : const Icon(

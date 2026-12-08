@@ -5,6 +5,7 @@ import '../../../app_theme/artist/artist_text_styles.dart';
 import '../../../services/ecoloop_api.dart';
 import '../../../widgets/back_button.dart';
 import 'edit_portfolio.dart';
+import '../../../widgets/photo_viewer.dart';
 
 class Portfolio extends StatefulWidget {
   const Portfolio({super.key});
@@ -1221,17 +1222,20 @@ class _PortfolioCompareImage extends StatelessWidget {
       const SizedBox(height: 6),
       ClipRRect(
         borderRadius: BorderRadius.circular(12),
-        child: Image.network(
-          url,
-          height: 110,
-          width: double.infinity,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => Container(
+        child: TapToZoom(
+          urls: <String>[url],
+          child: Image.network(
+            url,
             height: 110,
-            color: ArtistColors.light,
-            child: const Icon(
-              Icons.image_not_supported_outlined,
-              color: ArtistColors.primary,
+            width: double.infinity,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => Container(
+              height: 110,
+              color: ArtistColors.light,
+              child: const Icon(
+                Icons.image_not_supported_outlined,
+                color: ArtistColors.primary,
+              ),
             ),
           ),
         ),
@@ -1314,24 +1318,29 @@ class _PortfolioDetailsSheet extends StatelessWidget {
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(25),
                   ),
-                  child: Image.network(
-                    ((item['afterImageUrl'] ?? item['image']).toString()),
-                    width: double.infinity,
-                    height: 235,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        height: 235,
-                        color: ArtistColors.light,
-                        child: const Center(
-                          child: Icon(
-                            Icons.image_not_supported_outlined,
-                            size: 42,
-                            color: ArtistColors.primary,
+                  child: TapToZoom(
+                    urls: <String>[
+                      ((item['afterImageUrl'] ?? item['image']).toString()),
+                    ],
+                    child: Image.network(
+                      ((item['afterImageUrl'] ?? item['image']).toString()),
+                      width: double.infinity,
+                      height: 235,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          height: 235,
+                          color: ArtistColors.light,
+                          child: const Center(
+                            child: Icon(
+                              Icons.image_not_supported_outlined,
+                              size: 42,
+                              color: ArtistColors.primary,
+                            ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
                 ),
 

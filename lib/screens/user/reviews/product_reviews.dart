@@ -4,6 +4,7 @@ import '../../../app_theme/user/app_colors.dart';
 import '../../../services/ecoloop_api.dart';
 import 'rating_summary.dart';
 import 'write_review.dart';
+import '../../../widgets/photo_viewer.dart';
 
 /// Displays reviews loaded from the EcoLoop backend for a product.
 class ProductReviews extends StatefulWidget {
@@ -411,14 +412,17 @@ class _ProductReviewsState extends State<ProductReviews> {
                       color: AppColors.light,
                       child: Icon(Icons.image_outlined),
                     )
-                  : Image.network(
-                      _image,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) =>
-                          const ColoredBox(
-                            color: AppColors.light,
-                            child: Icon(Icons.image_not_supported_outlined),
-                          ),
+                  : TapToZoom(
+                      urls: <String>[_image],
+                      child: Image.network(
+                        _image,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) =>
+                            const ColoredBox(
+                              color: AppColors.light,
+                              child: Icon(Icons.image_not_supported_outlined),
+                            ),
+                      ),
                     ),
             ),
           ),

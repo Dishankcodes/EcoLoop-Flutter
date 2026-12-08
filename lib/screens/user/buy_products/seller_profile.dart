@@ -4,6 +4,7 @@ import '../../../app_theme/user/app_colors.dart';
 import '../../../app_theme/user/app_text_styles.dart';
 import '../../../services/ecoloop_api.dart';
 import 'product_details.dart';
+import '../../../widgets/photo_viewer.dart';
 
 /// Public profile for a regular EcoLoop user who has published listings.
 /// Listings and counts are derived from the API; no demo items are displayed.
@@ -464,19 +465,22 @@ class _SellerProfileState extends State<SellerProfile> {
               ),
               child: Column(
                 children: [
-                  CircleAvatar(
-                    radius: 38,
-                    backgroundColor: AppColors.light,
-                    backgroundImage: photo.startsWith('http')
-                        ? NetworkImage(photo)
-                        : null,
-                    child: photo.startsWith('http')
-                        ? null
-                        : const Icon(
-                            Icons.person_outline_rounded,
-                            size: 38,
-                            color: AppColors.primary,
-                          ),
+                  TapToZoom(
+                    urls: <String>[if (photo.startsWith('http')) photo],
+                    child: CircleAvatar(
+                      radius: 38,
+                      backgroundColor: AppColors.light,
+                      backgroundImage: photo.startsWith('http')
+                          ? NetworkImage(photo)
+                          : null,
+                      child: photo.startsWith('http')
+                          ? null
+                          : const Icon(
+                              Icons.person_outline_rounded,
+                              size: 38,
+                              color: AppColors.primary,
+                            ),
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Text(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../app_theme/artist/artist_colors.dart';
 import '../../../app_theme/artist/artist_text_styles.dart';
 import '../../../services/ecoloop_api.dart';
+import '../../../widgets/photo_viewer.dart';
 
 class ArtistCustomServiceDetails extends StatefulWidget {
   final int serviceId;
@@ -459,30 +460,34 @@ class _ArtistCustomServiceDetailsState
             borderRadius: BorderRadius.circular(14),
             child: AspectRatio(
               aspectRatio: 0.95,
-              child: Image.network(
-                photos[index],
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                  color: ArtistColors.light,
-                  child: const Center(
-                    child: Icon(
-                      Icons.broken_image_outlined,
-                      color: ArtistColors.primary,
-                      size: 32,
+              child: TapToZoom(
+                urls: photos,
+                index: index,
+                child: Image.network(
+                  photos[index],
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(
+                    color: ArtistColors.light,
+                    child: const Center(
+                      child: Icon(
+                        Icons.broken_image_outlined,
+                        color: ArtistColors.primary,
+                        size: 32,
+                      ),
                     ),
                   ),
-                ),
-                loadingBuilder: (context, child, progress) => progress == null
-                    ? child
-                    : Container(
-                        color: ArtistColors.light,
-                        child: const Center(
-                          child: CircularProgressIndicator(
-                            color: ArtistColors.primary,
-                            strokeWidth: 2,
+                  loadingBuilder: (context, child, progress) => progress == null
+                      ? child
+                      : Container(
+                          color: ArtistColors.light,
+                          child: const Center(
+                            child: CircularProgressIndicator(
+                              color: ArtistColors.primary,
+                              strokeWidth: 2,
+                            ),
                           ),
                         ),
-                      ),
+                ),
               ),
             ),
           ),

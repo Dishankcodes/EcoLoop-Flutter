@@ -6,6 +6,8 @@ import '../../../app_theme/artist/artist_text_styles.dart';
 import '../profile/add_address.dart';
 import 'marketplace.dart';
 import 'payment.dart';
+import '../../../services/location_data_cache.dart';
+import '../../../shared_preferences_util.dart';
 
 class Checkout extends StatefulWidget {
   /// Preferred way:
@@ -78,6 +80,10 @@ class _CheckoutState extends State<Checkout> {
   @override
   void initState() {
     super.initState();
+    // Have states/cities ready for the Add Address form.
+    LocationDataCache.instance.prefetch(
+      stateName: Prefs.getString('userState'),
+    );
 
     _loadItems();
     _couponCode = widget.initialCouponCode?.trim().toUpperCase();

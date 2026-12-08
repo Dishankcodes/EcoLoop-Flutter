@@ -9,6 +9,7 @@ import '../reviews/write_review.dart';
 import '../reviews/write_seller_review.dart';
 import 'buying_order_track.dart';
 import 'payment.dart';
+import '../../../widgets/photo_viewer.dart';
 
 class BuyingOrderDetails extends StatefulWidget {
   final Map<String, dynamic> order;
@@ -581,14 +582,21 @@ class _BuyingOrderDetailsState extends State<BuyingOrderDetails> {
                           .isNotEmpty
                       ? ClipRRect(
                           borderRadius: BorderRadius.circular(15),
-                          child: Image.network(
-                            (_order['productImage'] ?? _order['imageUrl'])
-                                .toString(),
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) => Icon(
-                              productIcon,
-                              size: 38,
-                              color: ArtistColors.primary,
+                          child: TapToZoom(
+                            urls: <String>[
+                              (_order['productImage'] ?? _order['imageUrl'])
+                                  .toString(),
+                            ],
+                            child: Image.network(
+                              (_order['productImage'] ?? _order['imageUrl'])
+                                  .toString(),
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  Icon(
+                                    productIcon,
+                                    size: 38,
+                                    color: ArtistColors.primary,
+                                  ),
                             ),
                           ),
                         )

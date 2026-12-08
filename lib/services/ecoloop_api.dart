@@ -348,6 +348,31 @@ class EcoLoopApi {
     _schedulePersist(path);
   }
 
+  /// Drops the cached copies of one path (for every account), for screens
+  /// that change data without going through post/put/delete here.
+  void invalidatePath(String path) {
+    final normalized = path.split('?').first.trim();
+    _getCache.removeWhere((_, entry) => entry.path == normalized);
+    _inFlightGets.removeWhere(
+      (key, _) =>
+          key.startsWith('cached:$normalized?') ||
+          key.startsWith('fresh:$normalized?'),
+    );
+    _refreshingCacheKeys.removeWhere((key) => key.startsWith('$normalized?'));
+    _persistTimer?.cancel();
+    _persistNow(allowEmpty: true);
+  }
+
+  /// Always asks the server (never answers from cache), then shares the
+  /// result with the cache. For steps that must see the latest state, such
+  /// as reusing an unpaid payment.
+  Future<dynamic> getFresh(String path) async {
+    final normalized = path.split('?').first.trim();
+    final value = await _send('GET', normalized);
+    primeCache(normalized, value);
+    return value;
+  }
+
   /// GET wrapper.
   ///
   /// Cached endpoints return their last response immediately, even when

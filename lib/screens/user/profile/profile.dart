@@ -30,6 +30,7 @@ import 'notifications.dart';
 import 'rewards.dart';
 import 'sellers_earning.dart';
 import 'settings.dart';
+import '../../../widgets/photo_viewer.dart';
 
 class Profile extends StatefulWidget {
   const Profile({super.key});
@@ -375,16 +376,21 @@ class _ProfileState extends State<Profile> {
                         ),
                       )
                     : (_photoUrl.isNotEmpty
-                          ? Image.network(
-                              _displayableProfilePhotoUrl(_photoUrl),
-                              key: ValueKey<String>(
+                          ? TapToZoom(
+                              urls: <String>[
                                 _displayableProfilePhotoUrl(_photoUrl),
-                              ),
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => const Icon(
-                                Icons.person_rounded,
-                                size: 46,
-                                color: AppColors.primary,
+                              ],
+                              child: Image.network(
+                                _displayableProfilePhotoUrl(_photoUrl),
+                                key: ValueKey<String>(
+                                  _displayableProfilePhotoUrl(_photoUrl),
+                                ),
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => const Icon(
+                                  Icons.person_rounded,
+                                  size: 46,
+                                  color: AppColors.primary,
+                                ),
                               ),
                             )
                           : const Icon(

@@ -12,6 +12,7 @@ import '../../artist/reviews/write_review.dart';
 import '../reviews/write_seller_review.dart';
 import 'checkout.dart';
 import 'seller_profile.dart';
+import '../../../widgets/photo_viewer.dart';
 
 /// Screen displaying full item details, image gallery, seller info, reviews, and purchasing options.
 class ProductDetails extends StatefulWidget {
@@ -420,34 +421,38 @@ class _ProductDetailsState extends State<ProductDetails> {
                         ),
                       );
                     }
-                    return Image.network(
-                      images[index],
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) {
-                        return Container(
-                          color: ArtistColors.light,
-                          child: const Center(
-                            child: Icon(
-                              Icons.image_outlined,
-                              size: 60,
-                              color: ArtistColors.primary,
+                    return TapToZoom(
+                      urls: images,
+                      index: index,
+                      child: Image.network(
+                        images[index],
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) {
+                          return Container(
+                            color: ArtistColors.light,
+                            child: const Center(
+                              child: Icon(
+                                Icons.image_outlined,
+                                size: 60,
+                                color: ArtistColors.primary,
+                              ),
                             ),
-                          ),
-                        );
-                      },
-                      loadingBuilder: (context, child, progress) {
-                        if (progress == null) return child;
-                        return Container(
-                          color: ArtistColors.light,
-                          child: const Center(
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: ArtistColors.primary,
+                          );
+                        },
+                        loadingBuilder: (context, child, progress) {
+                          if (progress == null) return child;
+                          return Container(
+                            color: ArtistColors.light,
+                            child: const Center(
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: ArtistColors.primary,
+                              ),
                             ),
-                          ),
-                        );
-                      },
+                          );
+                        },
+                      ),
                     );
                   },
                 ),

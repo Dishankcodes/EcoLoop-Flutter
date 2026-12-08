@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../app_theme/artist/artist_colors.dart';
 import '../../../app_theme/artist/artist_text_styles.dart';
 import '../../../services/ecoloop_api.dart';
+import '../../../widgets/photo_viewer.dart';
 
 class WriteReview extends StatefulWidget {
   final Map<String, dynamic> product;
@@ -376,7 +377,7 @@ class _WriteReviewState extends State<WriteReview> {
                       ),
                     ),
                   )
-                : Image.network(
+                : TapToZoom(urls: <String>[_image], child: Image.network(
                     _image,
                     fit: BoxFit.cover,
                     errorBuilder: (_, __, ___) => const ColoredBox(
@@ -405,7 +406,7 @@ class _WriteReviewState extends State<WriteReview> {
                         ),
                       );
                     },
-                  ),
+                  )),
           ),
         ),
         const SizedBox(width: 12),

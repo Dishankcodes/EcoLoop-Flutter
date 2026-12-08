@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../app_theme/user/app_colors.dart';
 import '../../../services/ecoloop_api.dart';
 import 'donation_data_cache.dart';
+import '../../../widgets/photo_viewer.dart';
 
 class DonationDetails extends StatefulWidget {
   final Map<String, dynamic> donation;
@@ -305,12 +306,15 @@ class _DonationDetailsState extends State<DonationDetails> {
           ClipRRect(
             borderRadius: BorderRadius.circular(15),
             child: image.startsWith('http')
-                ? Image.network(
-                    image,
-                    height: 105,
-                    width: 105,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => _imagePlaceholder(),
+                ? TapToZoom(
+                    urls: <String>[image],
+                    child: Image.network(
+                      image,
+                      height: 105,
+                      width: 105,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => _imagePlaceholder(),
+                    ),
                   )
                 : _imagePlaceholder(),
           ),

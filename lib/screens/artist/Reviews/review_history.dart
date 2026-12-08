@@ -7,6 +7,7 @@ import '../../../app_theme/artist/artist_text_styles.dart';
 import '../../../services/ecoloop_api.dart';
 import 'write_review.dart';
 import 'write_seller_review.dart';
+import '../../../widgets/photo_viewer.dart';
 
 class ReviewHistory extends StatefulWidget {
   const ReviewHistory({super.key});
@@ -187,7 +188,7 @@ class _ReviewHistoryState extends State<ReviewHistory> {
         height: size,
         child: url.isEmpty
             ? fallback
-            : Image.network(
+            : TapToZoom(urls: <String>[url], child: Image.network(
                 url,
                 fit: BoxFit.cover,
                 cacheWidth: (size * 2).round(),
@@ -195,7 +196,7 @@ class _ReviewHistoryState extends State<ReviewHistory> {
                 frameBuilder: (context, child, frame, wasSynchronouslyLoaded) =>
                     wasSynchronouslyLoaded || frame != null ? child : fallback,
                 errorBuilder: (context, error, stackTrace) => fallback,
-              ),
+              )),
       ),
     );
   }
