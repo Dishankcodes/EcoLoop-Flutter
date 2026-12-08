@@ -1,245 +1,618 @@
+<div align="center">
+
 # 🌱 EcoLoop – Small Actions. Big Impact.
 
-### A Flutter-Based Sustainable Marketplace for Reusable & Upcycled Products
+### A Sustainable C2C & B2C Marketplace Built with Flutter
 
-EcoLoop is a cross-platform mobile application built with **Flutter** that empowers individuals to buy, sell, donate, and exchange reusable items while promoting sustainable living. The platform connects users, artists, and eco-conscious communities to reduce waste, encourage upcycling, and support a circular economy.
+**Buy • Sell • Donate • Create • Make an Impact**
 
-Designed with a clean, modern, and user-friendly interface, EcoLoop makes sustainable choices simple and accessible from anywhere.
+EcoLoop is a sustainability-focused marketplace that connects individuals and creative artists through reuse, responsible consumption, and upcycling.
 
----
+The platform enables users to buy, sell, and donate reusable products while giving artists opportunities to discover materials, showcase creativity, sell handcrafted products, accept custom orders, and grow their businesses.
 
-# 📖 About the Project
+<br>
 
-Every year, millions of reusable items are discarded despite still having value. EcoLoop aims to reduce unnecessary waste by providing a mobile platform where users can easily give unwanted items a second life.
+<img src="https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white">
+<img src="https://img.shields.io/badge/Dart-0175C2?style=for-the-badge&logo=dart&logoColor=white">
+<img src="https://img.shields.io/badge/Marketplace-C2C%20%7C%20B2C-2E8B57?style=for-the-badge">
+<img src="https://img.shields.io/badge/Focus-Sustainability-4CAF50?style=for-the-badge">
 
-Users can upload reusable products, donate items, exchange goods, or purchase affordable second-hand products. Artists can source reusable materials, transform them into creative products, and showcase their work through dedicated artist profiles.
+<br><br>
 
-By encouraging reuse, refurbishment, and responsible consumption, EcoLoop helps build a smarter and greener future.
+**♻️ REUSE MORE · WASTE LESS · CREATE MORE**
 
----
-
-# 🎯 Objectives
-
-- Promote sustainable consumption.
-- Encourage reuse, donation, and recycling.
-- Support artists through affordable reusable materials.
-- Reduce landfill waste.
-- Build a trusted circular economy platform.
-- Reward environmentally responsible users.
+</div>
 
 ---
 
-# ✨ Application Features
+## 📌 Project Overview
 
-## 👤 Authentication & Account Management
+Traditional marketplaces primarily focus on buying and selling new products. **EcoLoop introduces a sustainability-focused approach** by bringing individuals and artists together through a unified digital marketplace.
 
-- Secure Login & Registration
-- Forgot Password
-- Email Verification
-- User Profile Management
-- Role-Based Authentication
-- Session Management
+The application supports two primary account types:
 
----
+- **Users:** Individuals who can buy, sell, donate, and discover reusable products, follow artists, request custom creations, and track their environmental impact.
+- **Artists:** Creative individuals who can discover and purchase materials, sell handcrafted products, manage custom orders, build portfolios, connect with followers, and monitor business performance.
 
-## 👤 User Features
-
-- Create & Manage Profile
-- Upload Reusable Items
-- Buy Products
-- Sell Products
-- Donate Items
-- Exchange Items
-- Wishlist Management
-- Search & Filter Products
-- Order History
-- Rewards & Eco Points
-- Personal Dashboard
-- Environmental Impact Tracking
+EcoLoop combines marketplace functionality, donation management, order tracking, payment processing, artist profiles, following, custom orders, chatbot assistance, rewards, and environmental impact tracking.
 
 ---
 
-## 🎨 Artist Features
+## ✨ Key Features
 
-- Become an Artist
-- Artist Registration
-- Artist Profile
-- Portfolio Showcase
-- Purchase Reusable Materials
-- Sell Upcycled Products
-- Earnings Dashboard
-- Product Management
-- Customer Reviews
-- Accept Custom Orders
+## 👤 1. User Module
+
+### Dashboard
+
+- Personalized user dashboard.
+- Marketplace overview.
+- Quick access to important activities.
+- Account activity overview.
+- Access to orders, donations, rewards, and Eco Impact.
+
+### Authentication
+
+- User registration.
+- Secure login.
+- Forgot password.
+- OTP verification where configured.
+- Password reset.
+- Google Sign-In.
+- Profile completion.
+- Persistent login sessions.
+
+### Marketplace
+
+- Browse available products.
+- Explore product categories.
+- Search and discover products.
+- View detailed product information.
+- Explore seller and artist profiles.
+- Follow and unfollow artists.
+- View followed artists and their profiles.
+- Add products to wishlist.
+
+### Follow Artists
+
+- Follow artists whose work users like.
+- Unfollow artists.
+- View the list of followed artists.
+- Discover artists through their profiles and products.
+- Build a connection between customers and creators.
+
+### Sell Products
+
+- Create product listings.
+- Upload product images.
+- Add product descriptions.
+- Select product categories.
+- Set product prices.
+- Edit existing listings.
+- Manage personal listings.
+- View selling orders.
+
+### Buy Products
+
+- Browse products from users and artists.
+- View product details.
+- Add products to cart.
+- Manage wishlist.
+- Proceed to checkout.
+- Select or manage delivery addresses.
+- Choose an available payment mode.
+- Complete real or demo payments, depending on the configured payment environment.
+- View order confirmation.
+
+### Payment Options
+
+- **Real Payment:** Payment gateway integration for processing actual transactions when live credentials and gateway configuration are enabled.
+- **Dummy / Demo Payment:** Simulated payment flow for development, testing, and demonstrations without charging a real payment method.
+- **UPI Payment:** UPI payment option where enabled and configured.
+- View payment result and associated order status.
+
+> **Payment note:** Dummy/demo payments are simulations and must not be represented as actual money transfers. Live payments require valid gateway credentials, backend verification, and the appropriate production configuration.
+
+### Order Management
+
+- View purchased orders.
+- View order details.
+- Track orders.
+- Monitor order status.
+- View selling orders.
+- Review order and payment information.
+
+### Donations
+
+- Donate reusable products.
+- Upload donation images.
+- Provide item details.
+- Select donation categories.
+- Manage donation history.
+- View donation details.
+- Manage pickup-related information.
+- Track donation status where supported.
+
+### Custom Orders
+
+- Discover artists who accept custom work.
+- Submit a custom product or creative-work request.
+- Describe requirements and preferences.
+- Provide reference details or images where supported.
+- View submitted custom requests.
+- Track custom-order status.
+- Review artist responses and order progress.
+
+### Reviews & Ratings
+
+- Review products.
+- Review sellers and artists.
+- View rating summaries.
+- View review history.
+
+### Chatbot & AI Assistant
+
+- Open the integrated EcoLoop chatbot.
+- Ask questions and receive AI-generated assistance.
+- Get help navigating marketplace features.
+- Ask sustainability- and product-related questions.
+- Access chat history where available.
+- Clear chat history where supported.
+
+### Profile Management
+
+- View and update personal information.
+- Manage profile photographs.
+- Manage addresses.
+- Change passwords where supported.
+- Manage notifications.
+- Configure application settings.
+
+### Rewards & Environmental Impact
+
+- View Eco Points.
+- Track reward history.
+- Explore available rewards and claims.
+- Monitor environmental contributions.
+- View personal Eco Impact.
+- Understand the impact associated with sustainable activities.
 
 ---
 
-## 🛒 Marketplace
+## 🎨 2. Artist Module
 
-- Browse Products
-- Product Categories
-- Product Details
-- Advanced Search
-- Wishlist
-- Buy Now
-- Item Exchange
-- Item Donation
-- Featured Products
-- Recently Added Items
-
----
-
-## 📊 Dashboard
-
-### User Dashboard
-
-- Uploaded Items
-- Purchased Products
-- Sold Products
-- Wishlist
-- Rewards
-- Environmental Statistics
-- Recent Activity
+The Artist Module provides a dedicated experience for creative individuals who transform reusable materials into valuable products.
 
 ### Artist Dashboard
 
-- Portfolio Overview
-- Product Listings
-- Sales Analytics
-- Earnings
-- Customer Reviews
-- Performance Insights
+- Personalized artist dashboard.
+- Business overview.
+- Product performance.
+- Sales overview.
+- Earnings information.
+- Customer engagement.
+- Quick access to products, orders, portfolio, and custom services.
+
+### Artist Authentication
+
+- Artist registration.
+- OTP-based registration verification.
+- Artist login.
+- Google Sign-In.
+- Complete artist profile.
+
+### Materials Marketplace
+
+- Browse available materials and products.
+- Purchase reusable products.
+- Explore product details.
+- View seller profiles.
+- Manage wishlist.
+- Cart and checkout.
+- Use available payment modes.
+
+### My Products
+
+- Add new products.
+- Upload product photographs.
+- Edit existing products.
+- Manage product listings.
+- View listing details.
+- Monitor product performance.
+
+### Order Management
+
+- View purchased orders.
+- View selling orders.
+- View order details.
+- Update selling order status where permitted.
+- Track purchased orders.
+- Review order and payment information.
+
+### Custom Orders & Services
+
+- Offer custom creative services.
+- Manage custom-service information.
+- Receive custom product requests.
+- View customer requirements.
+- Review custom-order details.
+- Manage request status and progress.
+- Coordinate custom work with customers.
+
+### Artist Analytics & Earnings
+
+- Product analytics.
+- Sales performance.
+- Earnings overview.
+- Transaction information.
+- Selling activity summaries.
+
+### Artist Portfolio
+
+- Create and manage portfolio.
+- Showcase creative work.
+- Edit portfolio information.
+- View artist portfolio.
+- Present handcrafted and upcycled creations.
+
+### Followers & Community
+
+- View followers.
+- View following list.
+- Build an artist community.
+- Discover other artists.
+- Connect with users who follow the artist.
+
+### Reviews & Ratings
+
+- Product reviews.
+- Seller reviews.
+- Rating summaries.
+- Review history.
+
+### Artist Profile & Settings
+
+- Manage artist information.
+- Update profile photograph.
+- Manage addresses.
+- Manage notifications.
+- Configure account settings.
+- Manage custom services.
 
 ---
 
-## 🔔 Smart Features
+## 🛍️ 3. Marketplace
 
-- Push Notifications
-- Wishlist
-- Search Suggestions
-- API Integration
-- Secure Authentication
-- Responsive UI
-- Dark Mode *(Planned)*
-- Offline Support *(Future)*
-- Image Upload
-- Real-Time Updates *(Future)*
+EcoLoop supports two marketplace models:
 
----
+| Marketplace Model | Description |
+|:---|:---|
+| **C2C (Consumer-to-Consumer)** | Users can sell reusable products directly to other users. |
+| **B2C (Business-to-Consumer)** | Artists can sell handcrafted and upcycled products to customers. |
 
-# 👥 User Roles
+### Marketplace Capabilities
 
-| User Type | Role | Responsibilities |
-|------------|------|------------------|
-| User | Primary User | Register, upload reusable items, buy, sell, donate, exchange products, manage wishlist, earn Eco Points, and track environmental impact. |
-| Artist | Creator | Register as an artist, purchase reusable items, showcase creative work, manage portfolio, sell upcycled products, and accept custom orders. |
-| Guest | Visitor | Browse products, explore categories, view artist profiles, and search items before creating an account. |
-
----
-
-# 📱 Application Flow
-
-```
-Splash Screen
-        │
-        ▼
-Onboarding
-        │
-        ▼
-Welcome Screen
-        │
- ┌──────┴───────┐
- │              │
- ▼              ▼
-Login      Register
- │              │
- └──────┬───────┘
-        ▼
-Choose Role
-        │
- ┌──────┴─────────┐
- │                │
- ▼                ▼
-User         Become Artist
- │                │
- ▼                ▼
-User Dashboard   Artist Dashboard
-        │
-        ▼
-Marketplace
-        │
- ┌──────┼─────────────┐
- │      │             │
- ▼      ▼             ▼
-Buy   Donate     Exchange
-```
+- Product discovery.
+- Dynamic product categories.
+- Product details.
+- Seller and artist profiles.
+- Product images.
+- Search functionality.
+- Follow and unfollow artists.
+- Wishlist management.
+- Shopping cart.
+- Checkout and payments.
+- Order management.
+- Custom product requests.
 
 ---
 
-# 🏗️ Technology Stack
+## ♻️ 4. Donation Management
 
-## Mobile Application
+EcoLoop encourages users to donate reusable products instead of discarding them.
 
-- Flutter
-- Dart
+### Donation Functionality
 
-## Development Tools
+- Create donation listings.
+- Upload item photographs.
+- Add donation descriptions.
+- Select donation categories.
+- Manage donation history.
+- View donation information.
+- Manage pickup-related information.
+- Track donation status where supported.
 
-- Android Studio
-- Git
-- GitHub
-- Figma
-
----
-
-# 🌟 Future Enhancements
-
-- AI Product Recommendation
-- AI Category Detection
-- QR Code Item Tracking
-- Live Chat
-- Payment Gateway
-- Pickup Scheduling
-- Carbon Footprint Tracker
-- Sustainability Certificates
-- Smart Reward System
-- Multi-language Support
+> **Note:** Donations are separate from marketplace purchases. EcoLoop does not include a product exchange module.
 
 ---
 
-# 🤝 Contributing
+## 🎨 5. Custom Orders
 
-We welcome contributions from all team members.
+Custom Orders connect customers with artists who can create products based on individual requirements.
 
-### Workflow
+### Customer Side
 
-1. Create a feature branch.
-2. Implement the feature.
-3. Commit using meaningful commit messages.
-4. Push your branch.
-5. Create a Pull Request.
+- Discover artists and their custom services.
+- Submit custom-work requests.
+- Describe the required product or design.
+- Provide preferences and reference information.
+- View submitted requests.
+- Track request status and progress.
 
-### Example Commit Messages
+### Artist Side
+
+- Manage custom-service offerings.
+- Receive customer requests.
+- Review request details.
+- Manage custom-order progress.
+- Update request status where supported.
+
+---
+
+## 🤝 6. Artist Following & Community
+
+EcoLoop allows users to build relationships with artists whose work they appreciate.
+
+- Follow artists.
+- Unfollow artists.
+- View followed artists.
+- View artist followers.
+- Discover artist profiles.
+- Explore products created by artists.
+- Encourage ongoing connections between customers and creators.
+
+---
+
+## 🤖 7. Chatbot & AI Assistance
+
+EcoLoop includes an integrated chatbot to provide users with an interactive assistance experience.
+
+### Chatbot Capabilities
+
+- AI-powered conversations.
+- User questions and responses.
+- Sustainability-related assistance.
+- Marketplace-related guidance.
+- Chat history retrieval where supported.
+- Clear chat history where supported.
+
+The chatbot is integrated through the application's API service layer.
+
+---
+
+## 🌍 8. Eco Impact & Rewards
+
+EcoLoop encourages sustainable actions through environmental impact information and reward-based engagement.
+
+### Eco Impact
+
+- Display a user's environmental impact.
+- Track impact associated with supported sustainable activities.
+- Present impact information through the Eco Impact section.
+- Connect eligible activities with sustainability metrics.
+
+### Actual and Demo Impact Data
+
+- **Actual / Calculated Impact:** Impact values calculated from recorded application activity and the backend's configured impact rules.
+- **Dummy / Demo Impact:** Sample or simulated values used for UI previews, testing, or demonstrations.
+
+> **Important:** Demo values are illustrative and should be clearly distinguished from actual calculated environmental impact. Actual impact depends on the backend's calculation method and verified activity data.
+
+### Rewards
+
+- View Eco Points.
+- Review reward history.
+- Explore available rewards.
+- View reward claims and related information.
+- Encourage sustainable participation.
+
+---
+
+## 🔐 9. Authentication & Session Management
+
+EcoLoop uses role-based authentication for users and artists.
+
+### Authentication Capabilities
+
+- User authentication.
+- Artist authentication.
+- Google authentication.
+- OTP verification for artist authentication.
+- User password recovery where configured.
+- Profile completion.
+- Persistent login sessions.
+- Role-based navigation.
+
+Local application preferences and session-related data are managed using **SharedPreferences**.
+
+---
+
+## 💳 10. Payment Integration
+
+EcoLoop supports both real and simulated payment experiences.
+
+| Payment Mode | Purpose |
+|:---|:---|
+| **Real Payment** | Processes actual transactions through the configured payment gateway. |
+| **Dummy / Demo Payment** | Simulates a payment result for testing and demonstrations. |
+| **UPI Payment** | Supports UPI payment flow where configured. |
+
+### Payment Flow
+
+1. User adds products to the cart.
+2. User proceeds to checkout.
+3. User selects the available payment option.
+4. The application initiates the configured payment flow.
+5. The backend processes or verifies the payment result.
+6. The application displays the payment and order status.
+
+> Real payment availability depends on production gateway configuration and backend-side payment verification. Demo payments do not transfer real money.
+
+---
+
+## 🏗️ Technology Stack
+
+| Technology | Purpose |
+|:---|:---|
+| **Flutter** | Cross-platform mobile application |
+| **Dart** | Application programming language |
+| **Retrofit** | REST API client generation |
+| **Dio** | HTTP networking |
+| **JSON Serializable** | JSON model serialization |
+| **Google Apps Script** | Backend API implementation |
+| **Google Sheets** | Data storage |
+| **SharedPreferences** | Local preferences and session state |
+| **Google Sign-In** | Google authentication |
+| **Razorpay** | Payment gateway integration |
+| **UPI Payment Plugin** | UPI payment functionality |
+| **Image Picker** | Image selection |
+| **Google Fonts** | Typography |
+| **Lottie** | Animations |
+
+---
+
+## 🔌 API Architecture
+
+EcoLoop communicates with its backend through Google Apps Script Web App endpoints.
+
+### API Communication Flow
 
 ```text
-feat: add splash screen UI
-feat: implement login screen
-feat: create onboarding flow
-feat: add marketplace UI
-fix: resolve navigation issue
-refactor: organize project structure
+             Flutter Application
+                      |
+                      v
+                  API Layer
+                      |
+                      v
+                Retrofit + Dio
+                      |
+                      v
+             Google Apps Script
+                      |
+                      v
+                Google Sheets
+```
+
+## 📂 Project Structure
+
+```text
+EcoLoop-Flutter/
+│
+├── android/
+├── ios/
+├── linux/
+├── macos/
+├── web/
+├── windows/
+│
+├── assets/
+│
+├── lib/
+│   │
+│   ├── api/
+│   │   ├── api_manager.dart
+│   │   ├── client.dart
+│   │   └── client.g.dart
+│   │
+│   ├── app_theme/
+│   │   ├── artist/
+│   │   └── user/
+│   │
+│   ├── models/
+│   │   ├── artist/
+│   │   ├── auth/
+│   │   ├── locations/
+│   │   ├── user/
+│   │   └── base_response.dart
+│   │
+│   ├── screens/
+│   │   ├── artist/
+│   │   ├── user/
+│   │   ├── common/
+│   │   ├── onboarding/
+│   │   ├── splash_screen.dart
+│   │   └── welcome_screen.dart
+│   │
+│   ├── services/
+│   │   ├── eco_image_picker.dart
+│   │   ├── eco_image_url.dart
+│   │   ├── ecoloop_api.dart
+│   │   ├── google_sign_in_service.dart
+│   │   ├── image_picker_service.dart
+│   │   ├── location_data_cache.dart
+│   │   └── profile_snapshot.dart
+│   │
+│   ├── widgets/
+│   │
+│   ├── shared_preferences_util.dart
+│   └── main.dart
+│
+├── test/
+├── pubspec.yaml
+├── pubspec.lock
+├── analysis_options.yaml
+└── README.md
 ```
 
 ---
 
-# 📄 License
 
-This project is developed for educational and academic purposes.
+## 🌍 Project Objectives
+
+EcoLoop aims to:
+
+- Encourage sustainable consumption.
+- Promote reuse and upcycling.
+- Reduce unnecessary waste.
+- Support independent artists.
+- Connect buyers and sellers.
+- Encourage responsible donations.
+- Build a community around sustainability.
+- Promote environmental awareness.
+- Create meaningful connections between customers and artists.
 
 ---
 
-# 🌍 Why EcoLoop?
+## 🔮 Future Scope
 
-EcoLoop is more than just a marketplace—it is a step toward a sustainable future. By connecting people, artists, and reusable resources, the application promotes responsible consumption, supports creative communities, and reduces environmental waste.
+Potential future enhancements include:
 
-**Together, every small action creates a big impact. 💚**
+- AI-powered product recommendations.
+- Smart product categorization.
+- Advanced sustainability analytics.
+- Enhanced artist discovery.
+- Expanded custom-order experiences.
+- Community engagement features.
+- Advanced environmental impact reporting.
+- Additional payment integrations.
+- Improved chatbot capabilities.
+- Improved notification experiences.
+
+---
+
+## 🤝 Contribution
+
+Contributions and suggestions are welcome.
+
+---
+
+## 📄 License
+
+This repository does not currently declare a separate open-source license.
+
+Usage and distribution permissions should be established by the project owner before redistribution.
+
+---
+
+<div align="center">
+
+## 💚 Why EcoLoop?
+
+### Give Products a Second Life. Support Creativity. Reduce Waste.
+
+By connecting individuals and artists through a sustainable marketplace, EcoLoop encourages responsible consumption while creating opportunities for creative communities.
+
+# 🌱 EcoLoop – Small Actions. Big Impact.
+
+**REUSE MORE · WASTE LESS · CREATE MORE** ♻️
+
+</div>
