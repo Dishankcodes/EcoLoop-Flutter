@@ -41,6 +41,16 @@ void main() {
     expect(states.single.stateName, 'Gujarat');
     expect(cities.single.cityName, 'Surat');
     expect(stopwatch.elapsedMilliseconds, lessThan(200));
+
+    // Sign-up forms get the same answer shape as the server call, instantly.
+    final statesReply = await LocationDataCache.instance.statesResponse();
+    final citiesReply = await LocationDataCache.instance.citiesResponse('GJ');
+    expect(statesReply.success, isTrue);
+    expect(statesReply.data!.single.stateCode, 'GJ');
+    expect(citiesReply.data!.single.cityName, 'Surat');
+    // The forms may change their own copy without touching the saved list.
+    statesReply.data!.clear();
+    expect((await LocationDataCache.instance.statesResponse()).data, isNotEmpty);
   });
 
   test('saving an address clears only the cached address list', () async {

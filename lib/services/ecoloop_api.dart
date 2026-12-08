@@ -359,6 +359,7 @@ class EcoLoopApi {
         '/my/reviews',
         '/addresses',
         '/wishlist',
+        '/cart',
         '/categories',
       ];
       const userPaths = <String>[
@@ -374,7 +375,11 @@ class EcoLoopApi {
         '/custom-services/artists',
         '/categories',
       ];
-      final paths = isArtist ? artistPaths : userPaths;
+      final paths = <String>[
+        ...(isArtist ? artistPaths : userPaths),
+        // The artist's Followers page needs the artist ID from /profile.
+        if (isArtist) ..._artistFollowersPath(),
+      ];
       final now = DateTime.now();
       final due = paths.where((path) {
         final cached = _getCache[_cacheKey(path, const <String, dynamic>{})];
@@ -402,6 +407,14 @@ class EcoLoopApi {
     } finally {
       _prefetchingAccountPages = false;
     }
+  }
+
+  List<String> _artistFollowersPath() {
+    final profile = peekCached('/profile');
+    if (profile is! Map) return const <String>[];
+    final data = profile['data'] is Map ? profile['data'] as Map : profile;
+    final id = int.tryParse('${data['artistId'] ?? data['id'] ?? ''}') ?? 0;
+    return id > 0 ? <String>['/artists/$id/followers'] : const <String>[];
   }
 
   /// The cached response for [path] without any network request, or null.

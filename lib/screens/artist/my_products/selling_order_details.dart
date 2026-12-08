@@ -1637,6 +1637,34 @@ class _SellingOrderDetailsState extends State<SellingOrderDetails> {
 
     final profileType = isArtist ? 'artist' : 'user';
 
+    // A regular buyer's page loads its own profile, so open it at once
+    // instead of waiting for the server first.
+    if (!isArtist) {
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => SellerProfile(
+            seller: <String, dynamic>{
+              'userId': profileId,
+              'sellerType': 'user',
+            },
+          ),
+        ),
+      );
+      return;
+    }
+
+    // An artist profile needs the profile record first; show that it is
+    // on its way.
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('Opening profile…'),
+          duration: Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     try {
       final result = await EcoLoopApi.instance.get(
         '/public/seller/$profileType/$profileId/profile',

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../api/api_manager.dart';
+import '../models/base_response.dart';
 import '../models/location/city_model.dart';
 import '../models/location/state_model.dart';
 import '../shared_preferences_util.dart';
@@ -164,6 +165,91 @@ class LocationDataCache {
     _cities[stateCode] = result;
     _writeDisk();
     return result;
+  }
+
+  /// The same response as `ApiManager().client.getStates(...)`, answered from
+  /// the saved list when there is one. Used by the sign-up forms so their own
+  /// success, error and retry handling stays exactly as it was.
+  Future<BaseResponse<List<StateModel>>> statesResponse() async {
+    final saved = _savedStates();
+    if (saved != null) {
+      return BaseResponse<List<StateModel>>(
+        success: true,
+        data: List<StateModel>.of(saved),
+      );
+    }
+    final response = await ApiManager().client.getStates('/locations/states');
+    if (response.success == true &&
+        response.data != null &&
+        response.data!.isNotEmpty) {
+      _states = List<StateModel>.unmodifiable(response.data!);
+      _writeDisk();
+    }
+    return response;
+  }
+
+  /// The same response as `ApiManager().client.getCities(...)`, answered from
+  /// the saved list when there is one.
+  Future<BaseResponse<List<CityModel>>> citiesResponse(String stateCode) async {
+    final code = stateCode.trim();
+    final saved = code.isEmpty ? null : _savedCities(code);
+    if (saved != null) {
+      return BaseResponse<List<CityModel>>(
+        success: true,
+        data: List<CityModel>.of(saved),
+      );
+    }
+    final response = await ApiManager().client.getCities(
+      '/locations/cities',
+      stateCode,
+    );
+    if (code.isNotEmpty &&
+        response.success == true &&
+        response.data != null &&
+        response.data!.isNotEmpty) {
+      _cities[code] = List<CityModel>.unmodifiable(response.data!);
+      _writeDisk();
+    }
+    return response;
+  }
+
+  List<StateModel>? _savedStates() {
+    final cached = _states;
+    if (cached != null && cached.isNotEmpty) return cached;
+    final saved = _readDisk()['states'];
+    if (saved is! List || saved.isEmpty) return null;
+    try {
+      final states = List<StateModel>.unmodifiable(
+        saved.whereType<Map>().map(
+          (row) => StateModel.fromJson(Map<String, dynamic>.from(row)),
+        ),
+      );
+      if (states.isEmpty) return null;
+      _states = states;
+      return states;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  List<CityModel>? _savedCities(String code) {
+    final cached = _cities[code];
+    if (cached != null && cached.isNotEmpty) return cached;
+    final savedCities = _readDisk()['cities'];
+    final saved = savedCities is Map ? savedCities[code] : null;
+    if (saved is! List || saved.isEmpty) return null;
+    try {
+      final cities = List<CityModel>.unmodifiable(
+        saved.whereType<Map>().map(
+          (row) => CityModel.fromJson(Map<String, dynamic>.from(row)),
+        ),
+      );
+      if (cities.isEmpty) return null;
+      _cities[code] = cities;
+      return cities;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Optional: call if the location reference data changes.

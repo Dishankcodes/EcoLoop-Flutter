@@ -82,8 +82,6 @@ class _ArtistLoginState extends State<ArtistLogin> {
           _successMessage = 'OTP sent successfully to $email.';
         });
 
-        await Future.delayed(const Duration(milliseconds: 300));
-
         if (!mounted) return;
 
         Navigator.push(

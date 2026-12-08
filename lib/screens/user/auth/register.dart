@@ -17,6 +17,7 @@ import '../../artist/artist_intro.dart';
 import '../user_main.dart';
 import 'login.dart';
 import 'user_complete_profile.dart';
+import '../../../services/location_data_cache.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key, required this.title});
@@ -186,7 +187,7 @@ class _RegisterPageState extends State<RegisterPage> {
     });
 
     try {
-      final response = await ApiManager().client.getStates('/locations/states');
+      final response = await LocationDataCache.instance.statesResponse();
 
       if (!mounted) return;
 
@@ -248,10 +249,7 @@ class _RegisterPageState extends State<RegisterPage> {
       // the selected state genuinely has no active cities.
       for (var attempt = 0; attempt < 2; attempt++) {
         try {
-          final response = await ApiManager().client.getCities(
-            '/locations/cities',
-            stateCode,
-          );
+          final response = await LocationDataCache.instance.citiesResponse(stateCode);
 
           if (response.success == true && response.data != null) {
             final cities = response.data!;

@@ -188,8 +188,6 @@ class _ArtistOtpScreenState extends State<ArtistOtpScreen> {
       _successMessage = 'Account created successfully! Welcome to EcoLoop.';
     });
 
-    await Future.delayed(const Duration(milliseconds: 700));
-
     if (!mounted) return;
 
     // IMPORTANT:
@@ -230,8 +228,6 @@ class _ArtistOtpScreenState extends State<ArtistOtpScreen> {
     setState(() {
       _successMessage = 'Login successful! Welcome back.';
     });
-
-    await Future.delayed(const Duration(milliseconds: 500));
 
     if (!mounted) return;
 
@@ -501,13 +497,18 @@ class _ArtistOtpScreenState extends State<ArtistOtpScreen> {
 
                           return null;
                         },
-                        onChanged: (_) {
+                        onChanged: (value) {
                           if (_errorMessage != null ||
                               _successMessage != null) {
                             setState(() {
                               _errorMessage = null;
                               _successMessage = null;
                             });
+                          }
+                          // Verify by itself once all 6 digits are in.
+                          if (!_isVerifying &&
+                              RegExp(r'^[0-9]{6}$').hasMatch(value.trim())) {
+                            _verifyOtp();
                           }
                         },
                         decoration: const InputDecoration(

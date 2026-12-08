@@ -256,7 +256,10 @@ class _FollowersState extends State<Followers> {
       } else {
         await _api.post('/artists/$targetId/follow', <String, dynamic>{});
       }
-      await _loadFollowers(refresh: true, force: true);
+      if (mounted) {
+        setState(() => follower['following'] = !wasFollowing);
+      }
+      unawaited(_loadFollowers(refresh: true, force: true));
       if (mounted) {
         final name = (follower['name'] ?? follower['userName'] ?? 'artist')
             .toString();

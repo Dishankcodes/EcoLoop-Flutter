@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../app_theme/artist/artist_colors.dart';
@@ -189,11 +191,14 @@ class _ArtistCustomServiceDetailsState
     setState(() => saving = true);
 
     try {
-      await api.post('/artist/custom-services/${widget.serviceId}/respond', {
-        'response': response.text.trim(),
-        'status': status,
-        if (declineAction != null) 'declineAction': declineAction,
-      });
+      final dynamic sent = await api.post(
+        '/artist/custom-services/${widget.serviceId}/respond',
+        {
+          'response': response.text.trim(),
+          'status': status,
+          if (declineAction != null) 'declineAction': declineAction,
+        },
+      );
 
       if (!mounted) return;
 
@@ -201,7 +206,29 @@ class _ArtistCustomServiceDetailsState
         const SnackBar(content: Text('Your response has been sent.')),
       );
 
-      await load();
+      // The server replies with the updated request: show it now and
+      // refresh quietly, instead of waiting for a second request.
+      dynamic updated = sent;
+      for (var depth = 0; depth < 3 && updated is Map; depth++) {
+        final envelope = m(updated);
+        if (envelope['service'] is Map) {
+          updated = envelope['service'];
+        } else if (envelope['request'] is Map) {
+          updated = envelope['request'];
+        } else if (envelope['data'] is Map) {
+          updated = envelope['data'];
+        } else {
+          break;
+        }
+      }
+      if (updated is Map && m(updated)['serviceId'] != null) {
+        final parsed = m(updated);
+        _detailsCache[widget.serviceId] = Map<String, dynamic>.from(parsed);
+        setState(() => row = parsed);
+        unawaited(load(silent: true));
+      } else {
+        await load();
+      }
     } catch (e) {
       if (!mounted) return;
 

@@ -1163,6 +1163,8 @@ class _ProductCard extends StatelessWidget {
                         ? _imageError()
                         : Image.network(
                             image,
+                            // Decode at card size instead of full photo size.
+                            cacheWidth: 480,
                             fit: BoxFit.cover,
                             loadingBuilder: (context, child, loadingProgress) {
                               if (loadingProgress == null) return child;

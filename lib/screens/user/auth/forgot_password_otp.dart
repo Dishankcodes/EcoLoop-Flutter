@@ -133,6 +133,7 @@ class _ForgotPasswordOtpState extends State<ForgotPasswordOtp> {
       }
 
       setState(() {});
+      _verifyWhenComplete();
       return;
     }
 
@@ -141,6 +142,17 @@ class _ForgotPasswordOtpState extends State<ForgotPasswordOtp> {
     }
 
     setState(() {});
+    _verifyWhenComplete();
+  }
+
+  /// Verifies by itself once all 6 digits are in (typed or pasted).
+  void _verifyWhenComplete() {
+    if (_isOtpComplete &&
+        RegExp(r'^[0-9]{6}$').hasMatch(_otp) &&
+        !_isLoading &&
+        !_otpExpired) {
+      _verifyOtp();
+    }
   }
 
   /// Handles backspace key events to automatically move focus backwards.

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../app_theme/artist/artist_colors.dart';
@@ -931,8 +933,8 @@ class _PortfolioState extends State<Portfolio> {
     }
     try {
       await _api.delete('/artist/portfolio/$id');
-      await _loadPortfolio(showLoader: false);
       if (!mounted) return;
+      unawaited(_loadPortfolio(showLoader: false));
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
         ..showSnackBar(

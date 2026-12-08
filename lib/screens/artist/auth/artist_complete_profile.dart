@@ -9,6 +9,7 @@ import '../../../models/location/city_model.dart';
 import '../../../models/location/state_model.dart';
 import '../../../shared_preferences_util.dart';
 import '../artist_main.dart';
+import '../../../services/location_data_cache.dart';
 
 class ArtistCompleteProfilePage extends StatefulWidget {
   final String idToken;
@@ -55,7 +56,7 @@ class _ArtistCompleteProfilePageState extends State<ArtistCompleteProfilePage> {
 
   Future<void> _loadStates() async {
     try {
-      final response = await ApiManager().client.getStates('/locations/states');
+      final response = await LocationDataCache.instance.statesResponse();
 
       if (!mounted) return;
 
@@ -83,10 +84,7 @@ class _ArtistCompleteProfilePageState extends State<ArtistCompleteProfilePage> {
     });
 
     try {
-      final response = await ApiManager().client.getCities(
-        '/locations/cities',
-        state.stateCode,
-      );
+      final response = await LocationDataCache.instance.citiesResponse(state.stateCode);
 
       if (!mounted) return;
 

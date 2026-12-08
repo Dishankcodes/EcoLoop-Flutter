@@ -43,7 +43,8 @@ class _SplashScreenState extends State<SplashScreen>
 
     _controller.forward();
 
-    Timer(const Duration(seconds: 3), _checkLoginStatus);
+    // Move on right after the 1.5 s logo animation (it used to wait 3 s).
+    Timer(const Duration(milliseconds: 1600), _checkLoginStatus);
   }
 
   void _checkLoginStatus() {

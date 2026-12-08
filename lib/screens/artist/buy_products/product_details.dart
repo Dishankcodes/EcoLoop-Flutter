@@ -638,7 +638,9 @@ class _ProductDetailsState extends State<ProductDetails> {
     final Color color = available <= 2
         ? ArtistColors.error
         : ArtistColors.success;
-    final String message = available <= 2
+    final String message = available <= 0
+        ? 'Sold out'
+        : available <= 2
         ? 'Only $available left'
         : '$available items available';
 

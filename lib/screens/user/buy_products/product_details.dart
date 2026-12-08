@@ -652,7 +652,9 @@ class _ProductDetailsState extends State<ProductDetails> {
   Widget _buildAvailabilityBanner() {
     final available = availableQuantity;
     final Color color = available <= 2 ? AppColors.error : AppColors.success;
-    final String message = available <= 2
+    final String message = available <= 0
+        ? 'Sold out'
+        : available <= 2
         ? 'Only $available left'
         : '$available items available';
 

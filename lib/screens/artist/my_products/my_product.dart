@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../app_theme/artist/artist_colors.dart';
@@ -1205,7 +1207,7 @@ class _MyProductsState extends State<MyProducts> {
                   await EcoLoopApi.instance.delete('/products/$id');
                   if (!mounted) return;
                   _showOperationMessage('Product archived successfully.');
-                  await _loadProducts(forceRefresh: true);
+                  unawaited(_loadProducts(forceRefresh: true));
                 } catch (error) {
                   if (mounted) {
                     _showOperationMessage(
@@ -1246,7 +1248,7 @@ class _MyProductsState extends State<MyProducts> {
       });
       if (!mounted) return;
       _showOperationMessage('Product status updated.');
-      await _loadProducts(forceRefresh: true);
+      unawaited(_loadProducts(forceRefresh: true));
     } catch (error) {
       if (mounted)
         _showOperationMessage(error.toString().replaceFirst('Exception: ', ''));

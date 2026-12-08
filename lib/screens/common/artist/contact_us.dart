@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app_theme/artist/artist_colors.dart';
 import '../../../app_theme/artist/artist_text_styles.dart';
+import '../ai_chat_screen.dart';
 
 class ContactUs extends StatelessWidget {
   const ContactUs({super.key});
@@ -119,11 +120,10 @@ class ContactUs extends StatelessWidget {
               _ContactTile(
                 icon: Icons.chat_bubble_outline_rounded,
                 title: 'Live Chat',
-                subtitle: 'Live chat is not currently available.',
-                onTap: () => _showMessage(
+                subtitle: 'Chat with EcoLoop AI for instant help',
+                onTap: () => Navigator.of(
                   context,
-                  'Please contact EcoLoop by email: $_supportEmail',
-                ),
+                ).push(MaterialPageRoute(builder: (_) => const AiChatScreen())),
               ),
               const SizedBox(height: 28),
               Text(

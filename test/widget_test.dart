@@ -22,7 +22,7 @@ void main() {
     await tester.pumpWidget(const EcoLoopApp());
     expect(find.byType(SplashScreen), findsOneWidget);
 
-    // The splash waits 3 seconds before routing.
+    // The splash routes after its 1.6 second logo animation.
     await tester.pump(const Duration(seconds: 3));
     await tester.pump(const Duration(seconds: 1));
 

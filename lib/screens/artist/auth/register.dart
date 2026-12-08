@@ -17,6 +17,7 @@ import '../artist_main.dart';
 import 'artist_complete_profile.dart';
 import 'artist_otp.dart';
 import 'login.dart';
+import '../../../services/location_data_cache.dart';
 
 class ArtistRegister extends StatefulWidget {
   const ArtistRegister({super.key, required this.title});
@@ -170,7 +171,7 @@ class _ArtistRegisterState extends State<ArtistRegister> {
     });
 
     try {
-      final response = await ApiManager().client.getStates('/locations/states');
+      final response = await LocationDataCache.instance.statesResponse();
 
       if (!mounted) return;
 
@@ -232,10 +233,7 @@ class _ArtistRegisterState extends State<ArtistRegister> {
       // the selected state genuinely has no active cities.
       for (var attempt = 0; attempt < 2; attempt++) {
         try {
-          final response = await ApiManager().client.getCities(
-            '/locations/cities',
-            stateCode,
-          );
+          final response = await LocationDataCache.instance.citiesResponse(stateCode);
 
           if (response.success == true && response.data != null) {
             final cities = response.data!;

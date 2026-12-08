@@ -52,6 +52,8 @@ class _CheckoutState extends State<Checkout> {
   final List<Map<String, dynamic>> _addresses = [];
   bool _isLoadingAddresses = false;
   bool _isRefreshingProducts = false;
+  // When the products were last confirmed available (see _continueToPayment).
+  DateTime? _productsValidatedAt;
   bool _isLoadingMoreItems = false;
   String? _moreItemsError;
   final List<Map<String, dynamic>> _moreItems = [];
@@ -239,6 +241,7 @@ class _CheckoutState extends State<Checkout> {
           ..addAll(refreshed);
         _productError = null;
       });
+      _productsValidatedAt = DateTime.now();
     } catch (error) {
       if (mounted) {
         setState(() {
@@ -1379,6 +1382,7 @@ class _CheckoutState extends State<Checkout> {
 
     setState(() {
       item['quantity'] = current + 1;
+      _productsValidatedAt = null; // more requested: check stock again
       _recalculateCoupon();
     });
     _refreshMoreItemsAfterCartChange();
@@ -1646,6 +1650,7 @@ class _CheckoutState extends State<Checkout> {
                           onPressed: () {
                             setState(() {
                               _items[index]['quantity'] = selectedQuantity;
+                              _productsValidatedAt = null; // more requested: check stock again
                               _recalculateCoupon();
                             });
 
@@ -1792,6 +1797,7 @@ class _CheckoutState extends State<Checkout> {
 
       setState(() {
         _items[existingIndex]['quantity'] = current + quantity;
+        _productsValidatedAt = null; // more requested: check stock again
         _recalculateCoupon();
       });
 
@@ -2689,7 +2695,14 @@ class _CheckoutState extends State<Checkout> {
 
     setState(() => _isProcessing = true);
     try {
-      await _refreshProducts();
+      // Products checked in the last minute are not checked again here; the
+      // server still confirms stock when the order is placed.
+      final validatedAt = _productsValidatedAt;
+      final recentlyValidated =
+          validatedAt != null &&
+          _productError == null &&
+          DateTime.now().difference(validatedAt) < const Duration(minutes: 1);
+      if (!recentlyValidated) await _refreshProducts();
       if (!mounted) return;
       if (_productError != null) {
         _showMessage(_productError!);
