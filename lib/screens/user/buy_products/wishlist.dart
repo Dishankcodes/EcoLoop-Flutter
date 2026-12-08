@@ -164,6 +164,43 @@ class _WishlistState extends State<Wishlist> {
   bool _isHttpUrl(String value) =>
       value.startsWith('https://') || value.startsWith('http://');
 
+  /// A saved product is sold out when the backend reports no available stock
+  /// or marks the listing as out of stock / sold.
+  bool _isSoldOut(Map<String, dynamic> product) {
+    final status = _text(product, [
+      'status',
+    ]).toLowerCase().replaceAll(RegExp(r'[\s-]+'), '_');
+    if (status == 'out_of_stock' || status == 'sold' || status == 'sold_out') {
+      return true;
+    }
+    final raw =
+        product['availableQuantity'] ??
+        product['available_quantity'] ??
+        product['stock'];
+    if (raw == null) return false;
+    final quantity = raw is num ? raw : num.tryParse(raw.toString().trim());
+    return quantity != null && quantity <= 0;
+  }
+
+  Widget _soldOutBadge() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: Colors.redAccent,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: const Text(
+        'SOLD OUT',
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.4,
+        ),
+      ),
+    );
+  }
+
   String _sellerType(Map<String, dynamic> product) {
     final value = _text(product, [
       'sellerType',
@@ -732,6 +769,7 @@ class _WishlistState extends State<Wishlist> {
     ]);
     final removing = _removingIds.contains(id);
     final price = _formatPrice(_price(product));
+    final soldOut = _isSoldOut(product);
 
     return Material(
       color: AppColors.surface,
@@ -789,6 +827,16 @@ class _WishlistState extends State<Wishlist> {
                             errorBuilder: (_, __, ___) => _imageFallback(),
                           ),
                   ),
+                  if (soldOut)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: Container(
+                          color: Colors.white.withValues(alpha: 0.35),
+                        ),
+                      ),
+                    ),
+                  if (soldOut)
+                    Positioned(top: 12, left: 12, child: _soldOutBadge()),
                   Positioned(
                     top: 12,
                     right: 12,

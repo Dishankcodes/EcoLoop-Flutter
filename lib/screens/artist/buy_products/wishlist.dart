@@ -451,6 +451,7 @@ class _WishlistState extends State<Wishlist> {
     final title = (product['title'] ?? product['name'] ?? 'Product').toString();
     final price = product['price'];
     final id = _id(product);
+    final soldOut = _isSoldOut(product);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
@@ -475,50 +476,38 @@ class _WishlistState extends State<Wishlist> {
                   child: SizedBox(
                     width: 94,
                     height: 104,
-                    child: images.isEmpty
-                        ? Container(
-                            color: _primary.withValues(alpha: .07),
-                            child: Icon(
-                              Icons.image_outlined,
-                              color: _primary,
-                              size: 32,
-                            ),
-                          )
-                        : Image.network(
-                            images.first,
-                            fit: BoxFit.cover,
-                            frameBuilder:
-                                (
-                                  context,
-                                  child,
-                                  frame,
-                                  wasSynchronouslyLoaded,
-                                ) {
-                                  if (wasSynchronouslyLoaded || frame != null)
-                                    return child;
-                                  return Container(
-                                    color: _primary.withValues(alpha: .06),
-                                    alignment: Alignment.center,
-                                    child: SizedBox(
-                                      width: 18,
-                                      height: 18,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: _primary.withValues(alpha: .65),
-                                      ),
-                                    ),
-                                  );
-                                },
-                            errorBuilder: (context, error, stackTrace) =>
-                                Container(
-                                  color: _primary.withValues(alpha: .07),
-                                  child: Icon(
-                                    Icons.broken_image_outlined,
-                                    color: _primary,
-                                    size: 30,
-                                  ),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        _productImage(images),
+                        if (soldOut)
+                          Container(color: Colors.white.withValues(alpha: .35)),
+                        if (soldOut)
+                          Positioned(
+                            top: 6,
+                            left: 6,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.redAccent,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: const Text(
+                                'SOLD OUT',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.3,
                                 ),
+                              ),
+                            ),
                           ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(width: 13),
@@ -595,6 +584,59 @@ class _WishlistState extends State<Wishlist> {
         ),
       ),
     );
+  }
+
+  bool _isSoldOut(Map<String, dynamic> product) {
+    final status = (product['status'] ?? '')
+        .toString()
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[\s-]+'), '_');
+    if (status == 'out_of_stock' || status == 'sold' || status == 'sold_out') {
+      return true;
+    }
+    final raw =
+        product['availableQuantity'] ??
+        product['available_quantity'] ??
+        product['stock'];
+    if (raw == null) return false;
+    final quantity = raw is num ? raw : num.tryParse(raw.toString().trim());
+    return quantity != null && quantity <= 0;
+  }
+
+  Widget _productImage(List<String> images) {
+    return images.isEmpty
+        ? Container(
+            color: _primary.withValues(alpha: .07),
+            child: Icon(Icons.image_outlined, color: _primary, size: 32),
+          )
+        : Image.network(
+            images.first,
+            fit: BoxFit.cover,
+            frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+              if (wasSynchronouslyLoaded || frame != null) return child;
+              return Container(
+                color: _primary.withValues(alpha: .06),
+                alignment: Alignment.center,
+                child: SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: _primary.withValues(alpha: .65),
+                  ),
+                ),
+              );
+            },
+            errorBuilder: (context, error, stackTrace) => Container(
+              color: _primary.withValues(alpha: .07),
+              child: Icon(
+                Icons.broken_image_outlined,
+                color: _primary,
+                size: 30,
+              ),
+            ),
+          );
   }
 
   Widget _loadingView() => ListView(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -15,14 +16,22 @@ class EcoLoopApiException implements Exception {
   String toString() => message;
 }
 
-/// Thin typed-enough wrapper around the routes implemented in Code.gs.
-/// All writes go through the same Dio instance as the existing Retrofit client,
-/// so the Apps Script redirect interceptor is reused.
 class _CachedGet {
-  const _CachedGet(this.value, this.expiresAt);
+  const _CachedGet({
+    required this.value,
+    required this.expiresAt,
+    required this.path,
+    required this.query,
+    required this.lastRefreshAt,
+    required this.lastAccessedAt,
+  });
 
   final dynamic value;
   final DateTime expiresAt;
+  final String path;
+  final Map<String, dynamic> query;
+  final DateTime lastRefreshAt;
+  final DateTime lastAccessedAt;
 }
 
 class EcoLoopApi {
@@ -33,82 +42,259 @@ class EcoLoopApi {
 
   static final EcoLoopApi instance = EcoLoopApi._();
 
-  // In-memory cache for safe reference/discovery data and selected account snapshots.
-  // Transaction-critical endpoints remain fresh on every new call.
+  // Cache expiration policies.
   static const Duration _categoriesTtl = Duration(minutes: 10);
   static const Duration _locationsTtl = Duration(hours: 6);
   static const Duration _publicDiscoveryTtl = Duration(minutes: 5);
   static const Duration _privateSnapshotTtl = Duration(minutes: 5);
+
+  // Do not repeatedly refresh a cached response on every screen rebuild.
+  static const Duration _backgroundRefreshInterval = Duration(seconds: 30);
+
   static const int _maxCacheEntries = 160;
 
   final Map<String, _CachedGet> _getCache = <String, _CachedGet>{};
+
   final Map<String, Future<dynamic>> _inFlightGets =
       <String, Future<dynamic>>{};
 
+  final Set<String> _refreshingCacheKeys = <String>{};
+
   int _cacheGeneration = 0;
 
-  /// Clear cached GET data after a successful write or when the caller knows
-  /// that server-side data changed. This is deliberately broad and safe.
+  String get _token {
+    final role = Prefs.getString('userRole').toLowerCase();
+
+    return (role == 'artist'
+            ? Prefs.getString('artistToken')
+            : Prefs.getString('authToken'))
+        .trim();
+  }
+
+  /// Clear cached responses after a successful write.
+  ///
+  /// A generation counter prevents an older request from repopulating
+  /// the cache after invalidation.
   void invalidateCache() {
     _cacheGeneration++;
-    _getCache.clear();
-
-    // Existing requests cannot be cancelled, but new callers must not join a
-    // request that started before the write/invalidation.
+    // Categories and states/cities are reference data that no app write can
+    // change, so they are kept. Everything else is cleared exactly as before.
+    _getCache.removeWhere((_, entry) => !_isReferencePath(entry.path));
+    _refreshingCacheKeys.clear();
     _inFlightGets.clear();
   }
 
-  String get _token =>
-      (Prefs.getString('userRole').toLowerCase() == 'artist'
-              ? Prefs.getString('artistToken')
-              : Prefs.getString('authToken'))
-          .trim();
+  // ---------------------------------------------------------------------------
+  // Startup speed: on-disk copy of public catalogue data + request warm-up.
+  // ---------------------------------------------------------------------------
 
+  static const String _persistedCacheKey = 'ecoloopApiPublicCacheV1';
+  static const Duration _persistedCacheMaxAge = Duration(days: 7);
+  Timer? _persistTimer;
+  bool _restoredPersistedCache = false;
+
+  bool _isReferencePath(String path) =>
+      path == '/categories' ||
+      path == '/locations/states' ||
+      path == '/locations/cities';
+
+  /// Only public, account-independent responses are written to disk.
+  bool _isPersistablePath(String path) =>
+      _isReferencePath(path) || path == '/products';
+
+  /// Restores the last public catalogue responses saved on this device.
+  ///
+  /// Restored entries are treated as stale, so the first screen that reads
+  /// them gets an instant answer while a background request refreshes them.
+  void restorePersistedCache() {
+    if (_restoredPersistedCache) return;
+    _restoredPersistedCache = true;
+
+    try {
+      final raw = Prefs.getString(_persistedCacheKey);
+      if (raw.isEmpty) return;
+
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return;
+
+      final now = DateTime.now();
+
+      decoded.forEach((key, item) {
+        if (item is! Map) return;
+        final path = item['path']?.toString() ?? '';
+        final savedAt = DateTime.tryParse(item['savedAt']?.toString() ?? '');
+        final query = item['query'];
+        if (!_isPersistablePath(path) ||
+            savedAt == null ||
+            now.difference(savedAt) > _persistedCacheMaxAge ||
+            query is! Map ||
+            !item.containsKey('value')) {
+          return;
+        }
+
+        final cacheKey = key.toString();
+        if (_getCache.containsKey(cacheKey)) return;
+
+        _getCache[cacheKey] = _CachedGet(
+          value: _copyJsonValue(item['value']),
+          expiresAt: savedAt,
+          path: path,
+          query: Map<String, dynamic>.unmodifiable(
+            Map<String, dynamic>.from(query),
+          ),
+          lastRefreshAt: savedAt,
+          lastAccessedAt: savedAt,
+        );
+      });
+    } catch (error) {
+      debugPrint('[EcoLoop API] Saved catalogue could not be restored.');
+      unawaited(Prefs.remove(_persistedCacheKey));
+    }
+  }
+
+  void _schedulePersist(String path) {
+    if (!_isPersistablePath(path)) return;
+    _persistTimer?.cancel();
+    _persistTimer = Timer(const Duration(seconds: 1), _persistNow);
+  }
+
+  void _persistNow() {
+    try {
+      final payload = <String, dynamic>{};
+      _getCache.forEach((key, entry) {
+        if (!_isPersistablePath(entry.path)) return;
+        payload[key] = <String, dynamic>{
+          'path': entry.path,
+          'query': entry.query,
+          'savedAt': entry.lastRefreshAt.toIso8601String(),
+          'value': entry.value,
+        };
+      });
+      if (payload.isEmpty) return;
+      unawaited(Prefs.setString(_persistedCacheKey, jsonEncode(payload)));
+    } catch (_) {
+      // Saving is only a speed optimisation; never affect the request.
+    }
+  }
+
+  /// Starts the requests the first screens need while the splash is showing.
+  ///
+  /// Screens that ask for the same data join these requests (or read their
+  /// cached result) instead of starting new ones. Errors are ignored here;
+  /// each screen still handles its own request errors as before.
+  void warmUp() {
+    final paths = <String>['/products', '/categories'];
+
+    final isLoggedIn = Prefs.getBool('isLoggedIn');
+    if (isLoggedIn && _token.isNotEmpty) {
+      final role = Prefs.getString('userRole').toLowerCase();
+      if (role == 'artist') {
+        paths.addAll(const <String>[
+          '/profile',
+          '/auth/me',
+          '/artist/analytics',
+          '/artist/analytics/earnings',
+          '/artist/analytics/products',
+          '/artist/orders',
+          '/my/products',
+          '/my/following',
+        ]);
+      } else {
+        paths.addAll(const <String>[
+          '/auth/me',
+          '/eco-impact',
+          '/rewards',
+          '/orders',
+          '/my/products',
+          '/wishlist',
+        ]);
+      }
+    }
+
+    for (final path in paths) {
+      unawaited(get(path).then<void>((_) {}, onError: (Object _) {}));
+    }
+  }
+
+  /// GET wrapper.
+  ///
+  /// Cached endpoints return their last response immediately, even when
+  /// it has expired. A background request refreshes the cache silently.
+  ///
+  /// Endpoints not explicitly allowed by _cacheTtlFor remain uncached.
   Future<dynamic> get(
     String path, {
     Map<String, dynamic> query = const {},
   }) async {
-    final ttl = _cacheTtlFor(path, query);
-    final cacheKey = _cacheKey(path, query);
+    final normalizedPath = path.split('?').first.trim();
+    final ttl = _cacheTtlFor(normalizedPath, query);
+    final cacheKey = _cacheKey(normalizedPath, query);
 
-    // Cache only explicit read-only snapshots. Account-scoped cache keys include
-    // the active token, and every successful write invalidates the whole cache.
-    // Transaction-critical reads (checkout validation, order/payment/tracking
-    // details and product details that increment views) remain uncached.
     if (ttl != null) {
       final cached = _getCache[cacheKey];
-      if (cached != null && cached.expiresAt.isAfter(DateTime.now())) {
+
+      if (cached != null) {
+        final now = DateTime.now();
+
+        _getCache[cacheKey] = _CachedGet(
+          value: cached.value,
+          expiresAt: cached.expiresAt,
+          path: cached.path,
+          query: cached.query,
+          lastRefreshAt: cached.lastRefreshAt,
+          lastAccessedAt: now,
+        );
+
+        if (now.difference(cached.lastRefreshAt) >=
+            _backgroundRefreshInterval) {
+          unawaited(_refreshCachedEntry(cacheKey, cached, force: false));
+        }
+
         return _copyJsonValue(cached.value);
       }
-      if (cached != null) _getCache.remove(cacheKey);
     }
 
-    // Coalesce duplicate GETs while the same request is already in flight.
-    // This applies to private reads too, but the in-memory key includes the
-    // active token so two accounts/roles can never share a response. Tokens
-    // are not persisted or printed.
-    final sortedQueryKeys = query.keys.toList()..sort();
+    final sortedKeys = query.keys.toList()..sort();
+
     final normalizedQuery = <String, dynamic>{
-      for (final key in sortedQueryKeys) key: query[key],
+      for (final key in sortedKeys) key: query[key],
     };
+
     final requestKey = ttl != null
         ? 'cached:$cacheKey'
-        : 'fresh:$path?${jsonEncode(normalizedQuery)}#$_token';
+        : 'fresh:$normalizedPath?${jsonEncode(normalizedQuery)}'
+              '#${Prefs.getString('userRole').toLowerCase()}:$_token';
 
-    final existing = _inFlightGets[requestKey];
-    if (existing != null) return _copyFutureValue(existing);
+    final existingRequest = _inFlightGets[requestKey];
+
+    if (existingRequest != null) {
+      return _copyFutureValue(existingRequest);
+    }
 
     final generationAtStart = _cacheGeneration;
+
     late final Future<dynamic> request;
-    request = _send('GET', path, query: query)
+
+    request = _send('GET', normalizedPath, query: query)
         .then((value) {
           if (ttl != null && generationAtStart == _cacheGeneration) {
             _pruneCache();
+
+            final now = DateTime.now();
+
             _getCache[cacheKey] = _CachedGet(
-              _copyJsonValue(value),
-              DateTime.now().add(ttl),
+              value: _copyJsonValue(value),
+              expiresAt: now.add(ttl),
+              path: normalizedPath,
+              query: Map<String, dynamic>.unmodifiable(
+                Map<String, dynamic>.from(query),
+              ),
+              lastRefreshAt: now,
+              lastAccessedAt: now,
             );
+            _schedulePersist(normalizedPath);
           }
+
           return value;
         })
         .whenComplete(() {
@@ -118,12 +304,99 @@ class EcoLoopApi {
         });
 
     _inFlightGets[requestKey] = request;
+
     return _copyFutureValue(request);
   }
 
-  /// Sends a message to the authenticated EcoLoop AI support endpoint.
-  /// This is intentionally not routed through [post], because an AI chat
-  /// request does not change marketplace data and should not clear GET caches.
+  /// Refresh recently accessed cached data when the app resumes.
+  ///
+  /// This method never blocks the current screen. It refreshes at most
+  /// eight entries per call, with at most three concurrent requests.
+  Future<void> refreshCachedData({bool force = true}) async {
+    final cutoff = DateTime.now().subtract(const Duration(minutes: 10));
+
+    final entries =
+        _getCache.entries
+            .where((entry) => entry.value.lastAccessedAt.isAfter(cutoff))
+            .toList()
+          ..sort(
+            (a, b) => b.value.lastAccessedAt.compareTo(a.value.lastAccessedAt),
+          );
+
+    final selected = entries.take(8).toList(growable: false);
+
+    for (var i = 0; i < selected.length; i += 3) {
+      final batch = selected.skip(i).take(3);
+
+      await Future.wait<void>(
+        batch.map((entry) async {
+          await _refreshCachedEntry(entry.key, entry.value, force: force);
+        }),
+      );
+    }
+  }
+
+  Future<void> _refreshCachedEntry(
+    String cacheKey,
+    _CachedGet cached, {
+    required bool force,
+  }) async {
+    if (_refreshingCacheKeys.contains(cacheKey)) {
+      return;
+    }
+
+    // Never refresh private data under a different account's cache key.
+    if (_isPrivateSnapshotPath(cached.path) &&
+        _cacheKey(cached.path, cached.query) != cacheKey) {
+      return;
+    }
+
+    final now = DateTime.now();
+
+    if (!force &&
+        now.difference(cached.lastRefreshAt) < _backgroundRefreshInterval) {
+      return;
+    }
+
+    _refreshingCacheKeys.add(cacheKey);
+    final generationAtStart = _cacheGeneration;
+
+    try {
+      final value = await _send('GET', cached.path, query: cached.query);
+
+      final current = _getCache[cacheKey];
+
+      if (generationAtStart != _cacheGeneration || current == null) {
+        return;
+      }
+
+      final ttl = _cacheTtlFor(cached.path, cached.query);
+
+      if (ttl == null) {
+        return;
+      }
+
+      final refreshedAt = DateTime.now();
+
+      _getCache[cacheKey] = _CachedGet(
+        value: _copyJsonValue(value),
+        expiresAt: refreshedAt.add(ttl),
+        path: cached.path,
+        query: cached.query,
+        lastRefreshAt: refreshedAt,
+        lastAccessedAt: refreshedAt,
+      );
+      _schedulePersist(cached.path);
+    } catch (_) {
+      // Keep the last good response when a background request fails.
+      // The next visit or resume can try again.
+    } finally {
+      _refreshingCacheKeys.remove(cacheKey);
+    }
+  }
+
+  /// Send a message to the AI support endpoint without invalidating
+  /// unrelated marketplace caches.
   Future<Map<String, dynamic>> chatWithAi({
     required String message,
     List<Map<String, String>> history = const <Map<String, String>>[],
@@ -138,38 +411,24 @@ class EcoLoopApi {
       );
 
       if (result is Map) {
-        final response = Map<String, dynamic>.from(result);
-
-        debugPrint('[EcoLoop AI] Response keys: ${response.keys.toList()}');
-        debugPrint(
-          '[EcoLoop AI] Reply received: '
-          '${(response['reply']?.toString().isNotEmpty ?? false)}',
-        );
-        debugPrint(
-          '[EcoLoop AI] Model: ${response['model'] ?? 'not provided'}',
-        );
-
-        return response;
+        return Map<String, dynamic>.from(result);
       }
-
-      debugPrint('[EcoLoop AI] Unexpected result type: ${result.runtimeType}');
 
       throw const EcoLoopApiException(
         'The AI response format was not recognised.',
       );
     } catch (error) {
-      debugPrint('[EcoLoop AI] Chat request failed: ${error.runtimeType}');
-      debugPrint('[EcoLoop AI] Error: $error');
+      debugPrint('[EcoLoop AI] Chat request failed: $error');
       rethrow;
     }
   }
 
-  /// Loads the current account's saved AI chat history from Code.gs.
-  /// The backend must scope /ai/history to the authenticated session.
+  /// Read the current account's saved AI conversation.
   Future<List<Map<String, dynamic>>> getAiChatHistory() async {
     final result = await get('/ai/history');
 
     dynamic messages;
+
     if (result is List) {
       messages = result;
     } else if (result is Map) {
@@ -188,7 +447,7 @@ class EcoLoopApi {
     );
   }
 
-  /// Clears only the authenticated account's saved AI conversation.
+  /// Clear the current account's saved AI conversation.
   Future<void> clearAiChatHistory() async {
     final result = await delete('/ai/history');
 
@@ -196,6 +455,7 @@ class EcoLoopApi {
 
     if (result is Map) {
       final response = Map<String, dynamic>.from(result);
+
       if (response['cleared'] == true ||
           response['success'] == true ||
           response['deletedCount'] != null) {
@@ -208,27 +468,38 @@ class EcoLoopApi {
 
   Future<dynamic> post(String path, Map<String, dynamic> body) async {
     final result = await _send('POST', path, body: body);
+
     invalidateCache();
     return result;
   }
 
   Future<dynamic> put(String path, Map<String, dynamic> body) async {
     final result = await _send('PUT', path, body: body);
+
     invalidateCache();
     return result;
   }
 
   Future<dynamic> delete(String path) async {
     final result = await _send('DELETE', path);
+
     invalidateCache();
     return result;
   }
 
+  /// Explicit allowlist of read-only endpoints eligible for caching.
+  ///
+  /// Payment, checkout validation, tracking, and product-detail endpoints
+  /// are intentionally not included.
   Duration? _cacheTtlFor(String path, Map<String, dynamic> query) {
     final normalized = path.split('?').first.trim();
 
-    if (normalized == '/categories' || normalized == '/locations/states') {
-      return normalized == '/categories' ? _categoriesTtl : _locationsTtl;
+    if (normalized == '/categories') {
+      return _categoriesTtl;
+    }
+
+    if (normalized == '/locations/states') {
+      return _locationsTtl;
     }
 
     if (normalized == '/locations/cities' &&
@@ -236,86 +507,20 @@ class EcoLoopApi {
       return _locationsTtl;
     }
 
-    // Public marketplace discovery can be cached while browsing; checkout
-    // always validates product availability and stock server-side.
     if (normalized == '/products') {
       return _publicDiscoveryTtl;
     }
 
-    // Account-specific screens commonly reopen the same read-only snapshot.
-    // These routes are deliberately whitelisted rather than caching every GET.
-    // Order/payment/tracking and item-detail endpoints are intentionally absent.
     const privateSnapshotPaths = <String>{
-      '/profile',
-      '/auth/me',
-      '/addresses',
-      '/wishlist',
-      '/cart',
-      '/my/products',
-      '/my/reviews',
-      '/rewards',
-      '/rewards/history',
-      '/rewards/claims',
-      '/eco-impact',
-      '/notifications',
-      '/settings',
-      '/my/following',
-      '/custom-services/mine',
-      '/custom-services/artists',
-      '/selling/earnings',
-    };
-    if (privateSnapshotPaths.contains(normalized)) {
-      return _privateSnapshotTtl;
-    }
-
-    // Donation history is useful to reuse when revisiting the history screen;
-    // create/update/pickup actions invalidate the cache through write methods.
-    if (normalized == '/donations') {
-      return _privateSnapshotTtl;
-    }
-
-    // Public seller summaries and review lists are read-only. A successful
-    // review/product/follow write invalidates cached data globally.
-    if (RegExp(
-          r'^/public/seller/(user|artist|remaker|re_maker)/\d+/profile$',
-        ).hasMatch(normalized) ||
-        RegExp(r'^/artists/\d+/reviews$').hasMatch(normalized) ||
-        RegExp(r'^/sellers/user/\d+/reviews$').hasMatch(normalized) ||
-        RegExp(r'^/products/\d+/reviews$').hasMatch(normalized)) {
-      return _publicDiscoveryTtl;
-    }
-
-    // Public portfolio LISTS are read-only discovery data. Reuse them briefly
-    // when a user opens the same artist/product portfolio more than once.
-    // Successful writes call invalidateCache(), so the artist's own list is
-    // refreshed after create/edit/delete. Portfolio DETAIL is intentionally
-    // excluded because its GET increments the view count on the backend.
-    if (RegExp(r'^/artists/\d+/portfolio$').hasMatch(normalized) ||
-        RegExp(r'^/products/\d+/portfolio$').hasMatch(normalized)) {
-      return _publicDiscoveryTtl;
-    }
-
-    return null;
-  }
-
-  String _cacheKey(String path, Map<String, dynamic> query) {
-    final sortedQuery = query.keys.toList()..sort();
-    final normalizedQuery = <String, dynamic>{
-      for (final key in sortedQuery) key: query[key],
-    };
-    final queryString = jsonEncode(normalizedQuery);
-    final normalizedPath = path.split('?').first.trim();
-    final isPrivateSnapshot = _isPrivateSnapshotPath(normalizedPath);
-
-    // Private responses are isolated by the current session token in memory.
-    // Tokens are never persisted or printed. Public reference data stays shared.
-    return isPrivateSnapshot
-        ? '$path?$queryString#${Prefs.getString('userRole').toLowerCase()}:$_token'
-        : '$path?$queryString';
-  }
-
-  bool _isPrivateSnapshotPath(String path) {
-    const paths = <String>{
+      '/artist/analytics',
+      '/artist/analytics/earnings',
+      '/artist/analytics/products',
+      '/artist/orders',
+      '/artist/custom-services',
+      '/artist/portfolio',
+      '/artist/product-reviews',
+      '/selling/orders',
+      '/orders',
       '/profile',
       '/auth/me',
       '/addresses',
@@ -335,32 +540,128 @@ class EcoLoopApi {
       '/selling/earnings',
       '/donations',
     };
+
+    if (privateSnapshotPaths.contains(normalized)) {
+      return _privateSnapshotTtl;
+    }
+
+    // Public discovery endpoints.
+    if (normalized == '/artists' ||
+        RegExp(r'^/artists/\d+/followers$').hasMatch(normalized) ||
+        RegExp(r'^/custom-services/[^/]+$').hasMatch(normalized)) {
+      return _publicDiscoveryTtl;
+    }
+
+    if (RegExp(
+          r'^/public/seller/(user|artist|remaker|re_maker)/\d+/profile$',
+        ).hasMatch(normalized) ||
+        RegExp(r'^/artists/\d+/reviews$').hasMatch(normalized) ||
+        RegExp(r'^/sellers/user/\d+/reviews$').hasMatch(normalized) ||
+        RegExp(r'^/products/\d+/reviews$').hasMatch(normalized)) {
+      return _publicDiscoveryTtl;
+    }
+
+    // Cache portfolio LISTS, not portfolio detail requests.
+    if (RegExp(r'^/artists/\d+/portfolio$').hasMatch(normalized) ||
+        RegExp(r'^/products/\d+/portfolio$').hasMatch(normalized)) {
+      return _publicDiscoveryTtl;
+    }
+
+    return null;
+  }
+
+  String _cacheKey(String path, Map<String, dynamic> query) {
+    final normalizedPath = path.split('?').first.trim();
+    final sortedKeys = query.keys.toList()..sort();
+
+    final normalizedQuery = <String, dynamic>{
+      for (final key in sortedKeys) key: query[key],
+    };
+
+    final queryString = jsonEncode(normalizedQuery);
+
+    if (_isPrivateSnapshotPath(normalizedPath)) {
+      final role = Prefs.getString('userRole').toLowerCase();
+
+      return '$normalizedPath?$queryString#$role:$_token';
+    }
+
+    return '$normalizedPath?$queryString';
+  }
+
+  /// Must contain every private path allowed by _cacheTtlFor.
+  /// This ensures cache entries are isolated by account and role.
+  bool _isPrivateSnapshotPath(String path) {
+    const paths = <String>{
+      '/artist/analytics',
+      '/artist/analytics/earnings',
+      '/artist/analytics/products',
+      '/artist/orders',
+      '/artist/custom-services',
+      '/artist/portfolio',
+      '/artist/product-reviews',
+      '/selling/orders',
+      '/orders',
+      '/profile',
+      '/auth/me',
+      '/addresses',
+      '/wishlist',
+      '/cart',
+      '/my/products',
+      '/my/reviews',
+      '/rewards',
+      '/rewards/history',
+      '/rewards/claims',
+      '/eco-impact',
+      '/notifications',
+      '/settings',
+      '/my/following',
+      '/custom-services/mine',
+      '/custom-services/artists',
+      '/selling/earnings',
+      '/donations',
+    };
+
     return paths.contains(path);
   }
 
   void _pruneCache() {
-    final now = DateTime.now();
-    _getCache.removeWhere((_, entry) => !entry.expiresAt.isAfter(now));
-    if (_getCache.length >= _maxCacheEntries) {
-      // Map iteration order is insertion order; remove the oldest entries first.
-      final removeCount = _getCache.length - _maxCacheEntries + 1;
-      final keys = _getCache.keys.take(removeCount).toList();
-      for (final key in keys) {
-        _getCache.remove(key);
-      }
+    if (_getCache.length < _maxCacheEntries) {
+      return;
+    }
+
+    // Keep expired entries available for stale-while-revalidate.
+    // Evict the least recently accessed entries to bound memory usage.
+    final entries = _getCache.entries.toList()
+      ..sort(
+        (a, b) => a.value.lastAccessedAt.compareTo(b.value.lastAccessedAt),
+      );
+
+    final removeCount = _getCache.length - _maxCacheEntries + 1;
+
+    for (final entry in entries.take(removeCount)) {
+      _getCache.remove(entry.key);
     }
   }
 
+  /// Copy JSON-compatible data without serializing it to JSON again.
   dynamic _copyJsonValue(dynamic value) {
     if (value == null || value is String || value is num || value is bool) {
       return value;
     }
 
-    try {
-      return jsonDecode(jsonEncode(value));
-    } catch (_) {
-      return value;
+    if (value is List) {
+      return value.map<dynamic>(_copyJsonValue).toList(growable: true);
     }
+
+    if (value is Map) {
+      return value.map<String, dynamic>(
+        (key, item) =>
+            MapEntry<String, dynamic>(key.toString(), _copyJsonValue(item)),
+      );
+    }
+
+    return value;
   }
 
   Future<dynamic> _copyFutureValue(Future<dynamic> future) async {
@@ -374,6 +675,7 @@ class EcoLoopApi {
     Map<String, dynamic> query = const {},
   }) async {
     final normalizedMethod = method.trim().toUpperCase();
+
     const supportedMethods = <String>{'GET', 'POST', 'PUT', 'DELETE'};
 
     if (!supportedMethods.contains(normalizedMethod)) {
@@ -381,6 +683,7 @@ class EcoLoopApi {
     }
 
     final normalizedPath = path.trim();
+
     if (normalizedPath.isEmpty || !normalizedPath.startsWith('/')) {
       throw const EcoLoopApiException(
         'Invalid API path. Paths must start with "/".',
@@ -390,34 +693,32 @@ class EcoLoopApi {
     final isGet = normalizedMethod == 'GET';
     final payload = <String, dynamic>{...body};
 
-    // Google Apps Script web apps expose doGet/doPost rather than general
-    // HTTP PUT/DELETE handlers. Send every write through doPost and tell the
-    // router the intended method in the JSON body. processRequest_ reads
-    // body._method before the query-string override, so DELETE routes work
-    // consistently without relying on a DELETE request body.
+    // Google Apps Script uses doGet/doPost. PUT and DELETE are
+    // tunneled through POST using the _method override.
     if (!isGet) {
       final token = _token;
-      if (token.isNotEmpty) payload['token'] = token;
+
+      if (token.isNotEmpty) {
+        payload['token'] = token;
+      }
+
       payload['_method'] = normalizedMethod;
     }
 
     final queryParameters = <String, dynamic>{
       ...query,
-      // Keep the route and authentication values authoritative if a caller
-      // accidentally supplies keys with the same names in `query`.
       'path': normalizedPath,
       if (isGet && _token.isNotEmpty) 'token': _token,
     };
 
     late final Response<dynamic> response;
+
     try {
       response = await ApiManager().dio.request<dynamic>(
         baseUrl,
         queryParameters: queryParameters,
         data: isGet ? null : payload,
         options: Options(
-          // Apps Script supports doGet and doPost. PUT/DELETE are tunneled
-          // through POST and dispatched by the _method override above.
           method: isGet ? 'GET' : 'POST',
           contentType: Headers.jsonContentType,
           responseType: ResponseType.json,
@@ -446,12 +747,14 @@ class EcoLoopApi {
     }
 
     final successValue = raw['success'];
+
     final ok =
         successValue == true ||
         successValue?.toString().toLowerCase() == 'true';
 
     if (!ok) {
       final err = raw['error'];
+
       final message = err is Map ? err['message']?.toString() : err?.toString();
 
       throw EcoLoopApiException(
@@ -470,6 +773,7 @@ class EcoLoopApi {
 
     if (responseData is Map) {
       final err = responseData['error'];
+
       final message = err is Map ? err['message']?.toString() : err?.toString();
 
       if (message != null && message.trim().isNotEmpty) {
@@ -480,31 +784,42 @@ class EcoLoopApi {
     switch (error.type) {
       case DioExceptionType.connectionTimeout:
         return 'Connection timed out. Check your internet connection and try again.';
+
       case DioExceptionType.sendTimeout:
         return 'The request took too long to send. Please try again.';
+
       case DioExceptionType.receiveTimeout:
         return 'The server took too long to respond. Please try again.';
+
       case DioExceptionType.transformTimeout:
         return 'The response took too long to process. Please try again.';
+
       case DioExceptionType.connectionError:
         return 'Unable to connect to EcoLoop. Check your internet connection.';
+
       case DioExceptionType.cancel:
         return 'The request was cancelled.';
+
       case DioExceptionType.badCertificate:
         return 'A secure connection to EcoLoop could not be established.';
+
       case DioExceptionType.badResponse:
         if (statusCode == 401 || statusCode == 403) {
           return 'Your session may have expired. Please log in again.';
         }
+
         if (statusCode == 404) {
           return 'The requested API endpoint was not found.';
         }
+
         if (statusCode != null && statusCode >= 500) {
           return 'EcoLoop server error. Please try again later.';
         }
+
         return statusCode == null
             ? 'The server returned an invalid response.'
             : 'Request failed (HTTP $statusCode).';
+
       case DioExceptionType.unknown:
         return 'A network error occurred. Please try again.';
     }
@@ -514,7 +829,11 @@ class EcoLoopApi {
     final value = (label ?? '').trim().toLowerCase();
 
     if (value.contains('furniture')) return 1;
-    if (value.contains('decor') || value.contains('home')) return 2;
+
+    if (value.contains('decor') || value.contains('home')) {
+      return 2;
+    }
+
     if (value.contains('wood')) return 3;
     if (value.contains('glass')) return 4;
 

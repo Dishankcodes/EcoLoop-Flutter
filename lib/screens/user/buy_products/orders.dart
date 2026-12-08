@@ -42,6 +42,12 @@ class _OrdersState extends State<Orders> {
       setState(() => _error = null);
     }
 
+    // Request payment history at the same time as orders. A payment failure is
+    // still ignored below, exactly as before; it simply no longer waits.
+    final Future<dynamic> paymentRequest = EcoLoopApi.instance
+        .get('/payments')
+        .then<dynamic>((value) => value, onError: (Object error) => error);
+
     try {
       final dynamic data = await EcoLoopApi.instance.get('/orders');
       final List<Map<String, dynamic>> rows = data is List
@@ -55,9 +61,10 @@ class _OrdersState extends State<Orders> {
       // authenticated payment list so method/status remain accurate in My Orders.
       List<Map<String, dynamic>> payments = <Map<String, dynamic>>[];
       try {
-        final dynamic paymentResponse = await EcoLoopApi.instance.get(
-          '/payments',
-        );
+        final dynamic paymentResponse = await paymentRequest;
+        if (paymentResponse is Exception || paymentResponse is Error) {
+          throw paymentResponse;
+        }
         final dynamic rawPayments = paymentResponse is Map
             ? (paymentResponse['payments'] ??
                   paymentResponse['data'] ??

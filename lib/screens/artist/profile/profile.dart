@@ -122,6 +122,18 @@ class _ProfileState extends State<Profile> {
 
   bool _profileRequestInFlight = false;
 
+  /// Captures a request's result or error so it can be awaited later
+  /// without producing an unhandled asynchronous error.
+  Future<({dynamic value, Object? error})> _settle(
+    Future<dynamic> request,
+  ) async {
+    try {
+      return (value: await request, error: null);
+    } catch (error) {
+      return (value: null, error: error);
+    }
+  }
+
   Future<void> _loadProfile({bool refresh = false}) async {
     if (!mounted || _profileRequestInFlight) return;
     _profileRequestInFlight = true;
@@ -133,6 +145,11 @@ class _ProfileState extends State<Profile> {
       }
       _error = null;
     });
+
+    // Start the independent requests together instead of one after another.
+    // Results and error handling are identical to the previous sequential flow.
+    final analyticsRequest = _settle(_api.get('/artist/analytics'));
+    final followingRequest = _settle(_api.get('/my/following'));
 
     try {
       final profileResponse = await _api.get('/profile');
@@ -157,23 +174,27 @@ class _ProfileState extends State<Profile> {
 
       Map<String, dynamic> analytics = {};
       String? analyticsError;
-      try {
-        analytics = _asMap(await _api.get('/artist/analytics'));
-      } catch (e) {
+      final analyticsResult = await analyticsRequest;
+      if (analyticsResult.error == null) {
+        analytics = _asMap(analyticsResult.value);
+      } else {
         analyticsError =
             'Profile loaded, but live analytics could not be loaded: '
-            '${e.toString().replaceFirst('Exception: ', '')}';
+            '${analyticsResult.error.toString().replaceFirst('Exception: ', '')}';
       }
 
       int followingCount = _followingCount;
-      try {
-        // Fetch the canonical following list every time the profile loads so the
-        // number updates after follow/unfollow without relying on stale analytics.
-        final followingResponse = await _api.get('/my/following');
-        followingCount = _countFollowing(followingResponse);
-      } catch (_) {
-        // Preserve the last known count if the network request fails.
+      // Fetch the canonical following list every time the profile loads so the
+      // number updates after follow/unfollow without relying on stale analytics.
+      final followingResult = await followingRequest;
+      if (followingResult.error == null) {
+        try {
+          followingCount = _countFollowing(followingResult.value);
+        } catch (_) {
+          // Preserve the last known count if the response cannot be read.
+        }
       }
+      // Otherwise preserve the last known count if the network request fails.
 
       if (!mounted) return;
       setState(() {
