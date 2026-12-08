@@ -88,6 +88,10 @@ class EcoLoopApi {
   // Startup speed: on-disk copy of public catalogue data + request warm-up.
   // ---------------------------------------------------------------------------
 
+  /// Increments when a background refresh returns a changed product list,
+  /// so listing screens can redraw from the new data without user action.
+  final ValueNotifier<int> catalogueChanges = ValueNotifier<int>(0);
+
   static const String _persistedCacheKey = 'ecoloopApiPublicCacheV1';
   static const Duration _persistedCacheMaxAge = Duration(days: 7);
   Timer? _persistTimer;
@@ -378,6 +382,16 @@ class EcoLoopApi {
 
       final refreshedAt = DateTime.now();
 
+      var catalogueChanged = false;
+      if (cached.path == '/products') {
+        try {
+          catalogueChanged =
+              jsonEncode(current.value) != jsonEncode(value);
+        } catch (_) {
+          catalogueChanged = true;
+        }
+      }
+
       _getCache[cacheKey] = _CachedGet(
         value: _copyJsonValue(value),
         expiresAt: refreshedAt.add(ttl),
@@ -387,6 +401,7 @@ class EcoLoopApi {
         lastAccessedAt: refreshedAt,
       );
       _schedulePersist(cached.path);
+      if (catalogueChanged) catalogueChanges.value++;
     } catch (_) {
       // Keep the last good response when a background request fails.
       // The next visit or resume can try again.
@@ -622,7 +637,12 @@ class EcoLoopApi {
       '/donations',
     };
 
-    return paths.contains(path);
+    // These responses include the signed-in viewer's own state (follow
+    // status, request access), so they must be cached per account too.
+    return paths.contains(path) ||
+        path == '/artists' ||
+        RegExp(r'^/artists/\d+/followers$').hasMatch(path) ||
+        RegExp(r'^/custom-services/[^/]+$').hasMatch(path);
   }
 
   void _pruneCache() {

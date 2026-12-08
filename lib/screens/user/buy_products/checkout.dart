@@ -1710,7 +1710,6 @@ class _CheckoutState extends State<Checkout> {
   Widget _buildProductRow(int index) {
     final item = _items[index];
     final quantity = _integer(item['quantity'], 1);
-    final stock = _integer(item['availableQuantity'], 0);
     final lineTotal = _number(item['price']) * quantity;
     return Container(
       margin: const EdgeInsets.only(bottom: 11),

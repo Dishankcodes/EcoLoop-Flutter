@@ -652,8 +652,6 @@ class _CheckoutState extends State<Checkout> {
 
   double get _expressDeliveryFee => _calculateDeliveryFee(express: true);
 
-  int get _uniqueSellerCount => _items.map(_sellerKey).toSet().length;
-
   double get _deliveryFee => _selectedDelivery == 'express'
       ? _expressDeliveryFee
       : _standardDeliveryFee;
@@ -713,93 +711,6 @@ class _CheckoutState extends State<Checkout> {
   }
 
   // ADDRESS SELECTOR
-
-  void _openAddressSelector() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: ArtistColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-      ),
-      builder: (sheetContext) {
-        return SafeArea(
-          child: StatefulBuilder(
-            builder: (context, setSheetState) {
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _sheetHandle(),
-
-                    const SizedBox(height: 18),
-
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Select Delivery Address',
-                            style: ArtistTextStyles.title,
-                          ),
-                        ),
-                        TextButton.icon(
-                          onPressed: () {
-                            Navigator.pop(sheetContext);
-                            _openAddAddress();
-                          },
-                          icon: const Icon(Icons.add_rounded, size: 18),
-                          label: const Text('New Address'),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    Flexible(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          children: [
-                            ..._addresses.map((address) {
-                              final addressId =
-                                  (address['addressId'] ?? address['id'])
-                                      ?.toString() ??
-                                  '';
-                              final selected = addressId == _selectedAddressId;
-
-                              return Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: _buildAddressOption(
-                                  address,
-                                  selected,
-                                  () {
-                                    setSheetState(() {
-                                      _selectedAddressId =
-                                          (address['addressId'] ??
-                                                  address['id'])
-                                              .toString();
-                                    });
-
-                                    setState(() {});
-
-                                    Navigator.pop(sheetContext);
-                                  },
-                                ),
-                              );
-                            }),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        );
-      },
-    );
-  }
 
   Widget _buildAddressOption(
     Map<String, dynamic> address,
@@ -985,9 +896,9 @@ class _CheckoutState extends State<Checkout> {
 
     if (newlySaved != null) {
       final id =
-          (newlySaved!['addressId'] ??
-                  newlySaved!['address_id'] ??
-                  newlySaved!['id'])
+          (newlySaved['addressId'] ??
+                  newlySaved['address_id'] ??
+                  newlySaved['id'])
               ?.toString();
       if (id != null && id.isNotEmpty) {
         setState(() => _selectedAddressId = id);
@@ -3190,140 +3101,6 @@ class _CheckoutState extends State<Checkout> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildSelectedAddress(Map<String, dynamic> address) {
-    return Container(
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: ArtistColors.background,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: ArtistColors.light,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(
-              (address['label'] ?? address['type']) == 'Work'
-                  ? Icons.work_outline_rounded
-                  : Icons.home_outlined,
-              size: 19,
-              color: ArtistColors.primary,
-            ),
-          ),
-
-          const SizedBox(width: 10),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      (address['label'] ?? address['type'] ?? 'Address')
-                          .toString(),
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: ArtistColors.textPrimary,
-                      ),
-                    ),
-
-                    const SizedBox(width: 7),
-
-                    if (address['isDefault'] == true ||
-                        address['isDefault'].toString().toLowerCase() ==
-                            'true' ||
-                        address['isDefault'].toString() == '1')
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: ArtistColors.light,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: const Text(
-                          'Default',
-                          style: TextStyle(
-                            fontSize: 8,
-                            fontWeight: FontWeight.w700,
-                            color: ArtistColors.primary,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-
-                const SizedBox(height: 5),
-
-                Text(
-                  (address['name'] ?? 'Recipient').toString(),
-                  style: ArtistTextStyles.body.copyWith(fontSize: 12),
-                ),
-
-                const SizedBox(height: 3),
-
-                Text(
-                  _formatCheckoutAddress(address),
-                  style: ArtistTextStyles.caption.copyWith(height: 1.4),
-                ),
-
-                const SizedBox(height: 3),
-
-                Text(
-                  (address['phone'] ?? '').toString(),
-                  style: ArtistTextStyles.caption,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNoAddress() {
-    return InkWell(
-      onTap: _openAddressSelector,
-      borderRadius: BorderRadius.circular(15),
-      child: Container(
-        padding: const EdgeInsets.all(15),
-        decoration: BoxDecoration(
-          color: ArtistColors.light,
-          borderRadius: BorderRadius.circular(15),
-        ),
-        child: const Row(
-          children: [
-            Icon(Icons.add_location_alt_outlined, color: ArtistColors.primary),
-
-            SizedBox(width: 10),
-
-            Expanded(
-              child: Text(
-                'Add a delivery address',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: ArtistColors.textPrimary,
-                ),
-              ),
-            ),
-
-            Icon(Icons.chevron_right_rounded, color: ArtistColors.primary),
-          ],
-        ),
       ),
     );
   }

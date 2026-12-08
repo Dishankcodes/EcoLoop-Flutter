@@ -63,6 +63,7 @@ class _UserHomeState extends State<UserHome> {
   void initState() {
     super.initState();
     ProfileSnapshot.account.addListener(_onSharedProfileChanged);
+    EcoLoopApi.instance.catalogueChanges.addListener(_onCatalogueChanged);
     final cachedProfile = ProfileSnapshot.account.value;
     if (cachedProfile != null && cachedProfile.isNotEmpty) {
       _profile = Map<String, dynamic>.from(cachedProfile);
@@ -89,6 +90,11 @@ class _UserHomeState extends State<UserHome> {
     _loadDashboard();
   }
 
+  void _onCatalogueChanged() {
+    // A newer product list arrived in the background: redraw from it.
+    if (mounted) _loadDashboard(refresh: true);
+  }
+
   void _onSharedProfileChanged() {
     final updated = ProfileSnapshot.account.value;
     if (!mounted || updated == null || updated.isEmpty) return;
@@ -100,6 +106,7 @@ class _UserHomeState extends State<UserHome> {
   @override
   void dispose() {
     ProfileSnapshot.account.removeListener(_onSharedProfileChanged);
+    EcoLoopApi.instance.catalogueChanges.removeListener(_onCatalogueChanged);
     _searchController.dispose();
     _scrollController.dispose();
     super.dispose();

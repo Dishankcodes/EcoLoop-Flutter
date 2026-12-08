@@ -969,20 +969,6 @@ class _SellerProfileState extends State<SellerProfile> {
 
   // MESSAGE
 
-  void _showMessage(String message) {
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          message,
-          style: ArtistTextStyles.bodyMedium.copyWith(color: Colors.white),
-        ),
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: ArtistColors.textPrimary,
-      ),
-    );
-  }
 }
 
 // SELLER PRODUCT CARD

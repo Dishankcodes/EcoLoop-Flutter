@@ -111,7 +111,7 @@ class _WriteSellerReviewState extends State<WriteSellerReview> {
 
     setState(() => _saving = true);
     try {
-      final result = _isArtist
+      _isArtist
           ? await _api.post('/reviews/artist', {
               'artistId': sellerId,
               'orderId': orderId,

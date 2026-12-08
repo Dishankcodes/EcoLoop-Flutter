@@ -424,9 +424,6 @@ List<Map<String, dynamic>> _list(dynamic v) {
       : <Map<String, dynamic>>[];
 }
 
-int _int(dynamic v) =>
-    v is num ? v.toInt() : int.tryParse((v ?? '').toString()) ?? 0;
-
 double _num(dynamic v) =>
     v is num ? v.toDouble() : double.tryParse((v ?? '').toString()) ?? 0;
 

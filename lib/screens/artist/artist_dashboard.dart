@@ -329,26 +329,6 @@ class _ArtistHomeState extends State<ArtistHome> {
   double get _totalEarnings =>
       _double(_earnings['totalEarnings'] ?? _analytics['revenue']);
 
-  void _showMessage(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            message,
-            style: ArtistTextStyles.bodyMedium.copyWith(color: Colors.white),
-          ),
-          backgroundColor: ArtistColors.primary,
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 2),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      );
-  }
-
   Future<void> _openPage(Widget page) async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
     if (mounted) _loadDashboard(refresh: true);

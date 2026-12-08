@@ -87,6 +87,7 @@ class _MarketplaceState extends State<Marketplace> {
   @override
   void initState() {
     super.initState();
+    _api.catalogueChanges.addListener(_onCatalogueChanged);
     _loadProducts();
 
     searchQuery = widget.initialSearch ?? '';
@@ -520,8 +521,13 @@ class _MarketplaceState extends State<Marketplace> {
 
   // DISPOSE
 
+  void _onCatalogueChanged() {
+    if (mounted) _loadProducts(forceRefresh: true);
+  }
+
   @override
   void dispose() {
+    _api.catalogueChanges.removeListener(_onCatalogueChanged);
     _searchController.dispose();
     super.dispose();
   }

@@ -174,12 +174,11 @@ class _WriteReviewState extends State<WriteReview> {
         'comment': comment,
         'wouldRecommend': _recommend,
       };
-      dynamic saved;
       if (widget.existingReviewId != null) {
-        saved = await _api.put('/reviews/${widget.existingReviewId}', payload);
+        await _api.put('/reviews/${widget.existingReviewId}', payload);
       } else {
         payload.addAll({'productId': _productId, 'orderId': _orderId});
-        saved = await _api.post('/reviews/product', payload);
+        await _api.post('/reviews/product', payload);
       }
       if (!mounted) return;
       Navigator.pop(context, true);

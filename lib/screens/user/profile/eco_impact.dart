@@ -674,9 +674,6 @@ class _EcoImpactState extends State<EcoImpact> {
 
   int _asInt(dynamic value) =>
       value is num ? value.toInt() : int.tryParse(value?.toString() ?? '') ?? 0;
-  double _asDouble(dynamic value) => value is num
-      ? value.toDouble()
-      : double.tryParse(value?.toString() ?? '') ?? 0;
 
   String _formatNumber(double value) {
     if (value == value.roundToDouble()) {

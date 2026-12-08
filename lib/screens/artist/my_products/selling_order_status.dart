@@ -120,17 +120,6 @@ class _SellingOrderStatusState extends State<SellingOrderStatus> {
     return buyerId == null ? 'Buyer details unavailable' : 'Buyer #$buyerId';
   }
 
-  String get _price {
-    final value =
-        widget.order['totalAmount'] ??
-        widget.order['unitPrice'] ??
-        widget.order['price'];
-    if (value == null) return 'Price unavailable';
-    final amount = value is num ? value : num.tryParse(value.toString());
-    if (amount == null) return value.toString();
-    return '₹${amount.toStringAsFixed(amount % 1 == 0 ? 0 : 2)}';
-  }
-
   @override
   Widget build(BuildContext context) {
     final currentLabel =

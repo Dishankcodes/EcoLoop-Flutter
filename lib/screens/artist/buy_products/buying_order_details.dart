@@ -105,7 +105,7 @@ class _BuyingOrderDetailsState extends State<BuyingOrderDetails> {
                 value['state'],
                 value['pincode'],
               ]
-              .map((part) => (part ?? '').toString().trim())
+              .map((part) => part.toString().trim())
               .where((part) => part.isNotEmpty)
               .toList();
       return parts.isEmpty ? 'Address not available' : parts.toSet().join(', ');

@@ -288,34 +288,6 @@ class _RegisterPageState extends State<RegisterPage> {
 
   // PREFETCH CITIES
 
-  Future<void> _prefetchCitiesInBackground() async {
-    if (_states.isEmpty) return;
-
-    const batchSize = 4;
-
-    for (int i = 0; i < _states.length; i += batchSize) {
-      if (!mounted) return;
-
-      final batch = _states.skip(i).take(batchSize);
-
-      await Future.wait(
-        batch.map((state) => _fetchCitiesForState(state.stateCode)),
-      );
-
-      if (mounted && _selectedState != null) {
-        final selectedCode = _selectedState!.stateCode;
-
-        if (_citiesCache.containsKey(selectedCode)) {
-          setState(() {
-            _cities = _citiesCache[selectedCode]!;
-
-            _isLoadingCities = false;
-          });
-        }
-      }
-    }
-  }
-
   // LOAD CITIES
 
   Future<void> _loadCities(String stateCode) async {

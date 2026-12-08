@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../app_theme/artist/artist_colors.dart';
@@ -111,6 +113,14 @@ class _MarketplaceState extends State<Marketplace> {
       });
     }
 
+    // Start products and categories together with the account lookup. The
+    // account is still resolved before any product is shown, so the artist's
+    // own listings are filtered exactly as before.
+    final productsRequest = EcoLoopApi.instance.get('/products');
+    final categoriesRequest = _loadCategoriesSafely();
+    // Prevent an unhandled error if the account lookup fails first.
+    unawaited(productsRequest.then<void>((_) {}, onError: (Object _) {}));
+
     try {
       // Identify the signed-in artist first so their own listings can never
       // appear as purchasable marketplace products.
@@ -125,8 +135,8 @@ class _MarketplaceState extends State<Marketplace> {
 
       // Product and category data both come from the existing Apps Script API.
       final results = await Future.wait<dynamic>([
-        EcoLoopApi.instance.get('/products'),
-        _loadCategoriesSafely(),
+        productsRequest,
+        categoriesRequest,
       ]);
 
       final rawProducts = results[0];
@@ -315,6 +325,7 @@ class _MarketplaceState extends State<Marketplace> {
   @override
   void initState() {
     super.initState();
+    EcoLoopApi.instance.catalogueChanges.addListener(_onCatalogueChanged);
     _loadProducts();
     searchQuery = widget.initialSearch ?? '';
     _searchController.text = searchQuery;
@@ -325,8 +336,13 @@ class _MarketplaceState extends State<Marketplace> {
     }
   }
 
+  void _onCatalogueChanged() {
+    if (mounted) _loadProducts();
+  }
+
   @override
   void dispose() {
+    EcoLoopApi.instance.catalogueChanges.removeListener(_onCatalogueChanged);
     _searchController.dispose();
     super.dispose();
   }
@@ -1097,24 +1113,6 @@ class _MarketplaceState extends State<Marketplace> {
     });
   }
 
-  /// Displays floating feedback snackbar.
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            message,
-            style: ArtistTextStyles.bodyMedium.copyWith(color: Colors.white),
-          ),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: ArtistColors.primary,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      );
-  }
 }
 
 /// Product card component displayed within the marketplace grid view.

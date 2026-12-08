@@ -1,8 +1,6 @@
 import 'package:ecoloop/services/ecoloop_api.dart';
 import 'package:flutter/material.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
-import 'package:upi_payment_plugin/model/upi_app_model.dart';
-import 'package:upi_payment_plugin/upi_payment_plugin.dart';
 
 import '../../../app_theme/user/app_colors.dart';
 import '../../../app_theme/user/app_text_styles.dart';
@@ -57,8 +55,6 @@ class _PaymentState extends State<Payment> {
   List<int> _pendingPaymentIds = <int>[];
   String? _gatewayOrderId;
   bool _gatewayCallbackHandled = false;
-
-  String? _selectedUpiApp;
 
   String? _selectedBank;
 
@@ -192,7 +188,6 @@ class _PaymentState extends State<Payment> {
     if (method != 'cod' && method != 'razorpay' && method != 'upi') return;
     setState(() {
       _selectedMethod = method;
-      _selectedUpiApp = null;
     });
   }
 
@@ -263,13 +258,6 @@ class _PaymentState extends State<Payment> {
 
   Future<void> _payNow() async {
     if (_isProcessing) return;
-
-    // Match the Artist-side UPI flow: open the installed UPI app chooser
-    // directly, without creating an order or Razorpay payment record.
-    if (_selectedMethod == 'upi') {
-      await _chooseAndLaunchUpiApp();
-      return;
-    }
 
     // Existing orders must never pass through checkout's order-batch creation.
     if (widget.isExistingOrderPayment) {
@@ -1222,7 +1210,7 @@ class _PaymentState extends State<Payment> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Choose your UPI app to open it with the payment details. This test-mode UPI flow does not confirm or record an EcoLoop payment.',
+                  'Continue to Razorpay Checkout to complete your UPI payment securely. EcoLoop updates the order only after server-side verification.',
                   style: AppTextStyles.body,
                 ),
               ),
@@ -1261,118 +1249,6 @@ class _PaymentState extends State<Payment> {
 
       default:
         return const SizedBox.shrink();
-    }
-  }
-
-  /// Shows the installed UPI apps and launches the selected app, matching
-  /// the Artist-side checkout behaviour. This is app-launch/test mode only.
-  Future<void> _chooseAndLaunchUpiApp() async {
-    if (_isProcessing) return;
-
-    setState(() => _isProcessing = true);
-    try {
-      final apps = await UpiPaymentPlugin().getUpiApps();
-      if (!mounted) return;
-
-      if (apps.isEmpty) {
-        _showMessage('No supported UPI apps were found on this device.');
-        return;
-      }
-
-      final selectedApp = await showModalBottomSheet<UpiAppModel>(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: AppColors.surface,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-        ),
-        builder: (sheetContext) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 42,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  'Choose a UPI app',
-                  style: AppTextStyles.title.copyWith(fontSize: 18),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  'Select the app you want to open.',
-                  style: AppTextStyles.caption,
-                ),
-                const SizedBox(height: 12),
-                ...apps.map(
-                  (app) => ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                    leading: Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: AppColors.light,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(
-                        Icons.account_balance_wallet_outlined,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                    title: Text(
-                      app.appName,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => Navigator.of(sheetContext).pop(app),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-
-      if (selectedApp == null || !mounted) return;
-
-      // Keep the same test UPI details as the Artist-side flow.
-      // Replace this VPA with EcoLoop's verified merchant UPI ID before launch.
-      await UpiPaymentPlugin.initiateUPIPayment(
-        payeeUpiId: 'dishankprajapati@ptyes',
-        payeeName: 'EcoLoop',
-        amount: widget.totalAmount,
-        transactionId: 'ECO${DateTime.now().millisecondsSinceEpoch}',
-        transactionNote: 'EcoLoop order payment test',
-        merchantCode: '0000',
-        link: '',
-        transactionRefId: 'ELREF${DateTime.now().millisecondsSinceEpoch}',
-        packageName: selectedApp.packageName,
-        secretKey: '',
-      );
-
-      if (mounted) {
-        _showMessage(
-          'UPI app opened in test mode. This does not confirm or record an EcoLoop payment.',
-        );
-      }
-    } catch (error) {
-      if (mounted) {
-        _showMessage(
-          'Could not open the UPI app: ${error.toString().replaceFirst('Exception: ', '')}',
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isProcessing = false);
     }
   }
 
@@ -1933,8 +1809,6 @@ class _PaymentState extends State<Payment> {
                             Text(
                               _selectedMethod == 'cod'
                                   ? 'Place Order'
-                                  : _selectedMethod == 'upi'
-                                  ? 'Choose UPI App'
                                   : 'Pay ${_formatPrice(widget.totalAmount)}',
                             ),
 

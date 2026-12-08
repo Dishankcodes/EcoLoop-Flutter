@@ -179,7 +179,7 @@ class _SellingOrderDetailsState extends State<SellingOrderDetails> {
                 value['state'],
                 value['pincode'],
               ]
-              .map((part) => (part ?? '').toString().trim())
+              .map((part) => part.toString().trim())
               .where((part) => part.isNotEmpty)
               .toList();
       return parts.isEmpty

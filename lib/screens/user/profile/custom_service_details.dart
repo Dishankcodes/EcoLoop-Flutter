@@ -702,37 +702,6 @@ class _CustomServiceDetailsState extends State<CustomServiceDetails> {
     }
   }
 
-  Future<void> _openArtist() async {
-    final profile = _asMap(_row['respondingArtist']);
-    final id = int.tryParse(
-      _value(profile['artistId']).isNotEmpty
-          ? _value(profile['artistId'])
-          : _value(_row['respondingArtistId']),
-    );
-    if (id == null) return;
-
-    final name = _value(profile['userName']).isNotEmpty
-        ? _value(profile['userName'])
-        : (_value(_row['respondingArtistName']).isNotEmpty
-              ? _value(_row['respondingArtistName'])
-              : 'ReMaker');
-    final artist = <String, dynamic>{
-      ...profile,
-      'artistId': id,
-      'id': id,
-      'name': name,
-      'userName': name,
-      'city': _value(profile['city']),
-      'state': _value(profile['state']),
-      'profileImageUrl': _value(profile['profilePhotoUrl']),
-    };
-
-    if (!mounted) return;
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(builder: (_) => ArtistProfile(artist: artist)),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(

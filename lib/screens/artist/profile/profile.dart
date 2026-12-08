@@ -230,8 +230,6 @@ class _ProfileState extends State<Profile> {
 
   String get _email => _value(_profile['email']);
 
-  String get _phone => _value(_profile['phone']);
-
   String get _bio => _value(_profile['bio']);
 
   String get _city => _value(_profile['city']);
@@ -927,28 +925,6 @@ class _ProfileState extends State<Profile> {
         ),
       ),
     );
-  }
-
-  void _showComingSoon(BuildContext context, String page) {
-    ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            '$page is not connected to a dedicated screen yet.',
-            style: ArtistTextStyles.bodyMedium.copyWith(
-              color: Colors.white,
-              fontSize: 13,
-            ),
-          ),
-          backgroundColor: ArtistColors.accent,
-          behavior: SnackBarBehavior.floating,
-          margin: const EdgeInsets.all(16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-        ),
-      );
   }
 
   Future<void> _logoutAndClearSession() async {

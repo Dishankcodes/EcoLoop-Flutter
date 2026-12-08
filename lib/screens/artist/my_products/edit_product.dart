@@ -1248,20 +1248,6 @@ class _EditProductState extends State<EditProduct> {
     }
   }
 
-  Widget _buildSheetIcon(IconData icon, {Color? color}) {
-    final iconColor = color ?? ArtistColors.primary;
-
-    return Container(
-      width: 42,
-      height: 42,
-      decoration: BoxDecoration(
-        color: iconColor.withOpacity(0.10),
-        borderRadius: BorderRadius.circular(11),
-      ),
-      child: Icon(icon, color: iconColor),
-    );
-  }
-
   String _normalizeDeliveryMethod(dynamic value) {
     final raw = (value ?? '')
         .toString()
@@ -1294,20 +1280,6 @@ class _EditProductState extends State<EditProduct> {
     return matched.isEmpty ? null : matched;
   }
 
-  String _firstImageUrl(Map<String, dynamic> product) {
-    final dynamic imageUrls = product['imageUrls'];
-
-    if (imageUrls is List && imageUrls.isNotEmpty) {
-      return imageUrls.first.toString();
-    }
-
-    if (imageUrls is String && imageUrls.trim().isNotEmpty) {
-      return imageUrls;
-    }
-
-    return '';
-  }
-
   String _formatInitialNumber(dynamic value) {
     if (value == null) {
       return '';
@@ -1332,24 +1304,6 @@ class _EditProductState extends State<EditProduct> {
     }
 
     return status[0].toUpperCase() + status.substring(1);
-  }
-
-  void _showPhotoMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          message,
-          style: ArtistTextStyles.bodyMedium.copyWith(
-            color: Colors.white,
-            fontSize: 13,
-          ),
-        ),
-        backgroundColor: ArtistColors.accent,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        margin: const EdgeInsets.all(16),
-      ),
-    );
   }
 
   void _showErrorMessage(String message) {

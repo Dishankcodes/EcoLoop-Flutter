@@ -512,7 +512,6 @@ class _MyProductsState extends State<MyProducts> {
   // Product card layout container
   Widget _buildProductCard(Map<String, dynamic> product) {
     final int availableQuantity = product['availableQuantity'] as int;
-    final String status = product['status'].toString();
     final bool soldOut = availableQuantity <= 0;
 
     return Container(

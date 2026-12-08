@@ -675,11 +675,4 @@ class _SettingsState extends State<Settings> {
     );
   }
 
-  /// Displays a floating snackbar feedback message.
-  void _showMessage(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-    );
-  }
 }

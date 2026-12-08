@@ -1,8 +1,6 @@
 import 'package:ecoloop/services/ecoloop_api.dart';
 import 'package:flutter/material.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
-import 'package:upi_payment_plugin/model/upi_app_model.dart';
-import 'package:upi_payment_plugin/upi_payment_plugin.dart';
 
 import '../../../app_theme/artist/artist_colors.dart';
 import '../../../app_theme/artist/artist_text_styles.dart';
@@ -221,14 +219,6 @@ class _PaymentState extends State<Payment> {
       return;
     }
 
-    // UPI app intent is kept separate from the verified Razorpay flow.
-    // The test VPA below only demonstrates opening the selected app; it must
-    // not be treated as a successful EcoLoop order payment.
-    if (_selectedMethod == 'upi') {
-      await _chooseAndLaunchUpiApp();
-      return;
-    }
-
     final isExistingOrder = widget.existingOrder != null;
     final items = widget.items ?? const <Map<String, dynamic>>[];
     if (!isExistingOrder && items.isEmpty) {
@@ -434,116 +424,6 @@ class _PaymentState extends State<Payment> {
       }
     } finally {
       if (mounted && _isProcessing) setState(() => _isProcessing = false);
-    }
-  }
-
-  Future<void> _chooseAndLaunchUpiApp() async {
-    if (_isProcessing) return;
-
-    setState(() => _isProcessing = true);
-    try {
-      final apps = await UpiPaymentPlugin().getUpiApps();
-      if (!mounted) return;
-
-      if (apps.isEmpty) {
-        _showMessage('No supported UPI apps were found on this device.');
-        return;
-      }
-
-      final selectedApp = await showModalBottomSheet<UpiAppModel>(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: ArtistColors.surface,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-        ),
-        builder: (sheetContext) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 42,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  'Choose a UPI app',
-                  style: ArtistTextStyles.title.copyWith(fontSize: 18),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  'Select the app you want to open.',
-                  style: ArtistTextStyles.caption,
-                ),
-                const SizedBox(height: 12),
-                ...apps.map(
-                  (app) => ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                    leading: Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: ArtistColors.light,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(
-                        Icons.account_balance_wallet_outlined,
-                        color: ArtistColors.primary,
-                      ),
-                    ),
-                    title: Text(
-                      app.appName,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => Navigator.of(sheetContext).pop(app),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-
-      if (selectedApp == null || !mounted) return;
-
-      // UI-test placeholder, matching the User-side app-launch behaviour.
-      // Replace this with EcoLoop's verified merchant UPI ID before production.
-      await UpiPaymentPlugin.initiateUPIPayment(
-        payeeUpiId: 'dishankprajapati@ptyes',
-        payeeName: 'EcoLoop',
-        amount: widget.totalAmount,
-        transactionId: 'ECO${DateTime.now().millisecondsSinceEpoch}',
-        transactionNote: 'EcoLoop order payment test',
-        merchantCode: '0000',
-        link: '',
-        transactionRefId: 'ECOREF${DateTime.now().millisecondsSinceEpoch}',
-        packageName: selectedApp.packageName,
-        secretKey: '',
-      );
-
-      if (mounted) {
-        _showMessage(
-          'UPI app opened in test mode. This does not confirm or record an EcoLoop payment.',
-        );
-      }
-    } catch (error) {
-      if (mounted) {
-        _showMessage(
-          'Could not open the UPI app: ${error.toString().replaceFirst('Exception: ', '')}',
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isProcessing = false);
     }
   }
 
