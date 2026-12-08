@@ -19,6 +19,20 @@ class CartPopup {
 
   // Invalidates cart refreshes that started before a newer cart mutation.
   static int _cartMutationVersion = 0;
+
+  // Add-to-cart saves still on their way to the server.
+  static final Set<Future<void>> _pendingSaves = <Future<void>>{};
+
+  /// True while an added item has not reached the server yet.
+  static bool get hasPendingSaves => _pendingSaves.isNotEmpty;
+
+  /// Completes once every add-to-cart save in progress has finished
+  /// (successfully or not), so the cart page never reads an older cart.
+  static Future<void> waitForPendingSaves() async {
+    while (_pendingSaves.isNotEmpty) {
+      await Future.wait(_pendingSaves.toList());
+    }
+  }
   static final EcoLoopApi _api = EcoLoopApi.instance;
 
   static List<Map<String, dynamic>> get items {
@@ -84,11 +98,16 @@ class CartPopup {
     _addWithoutShowing(normalized);
     _showOrUpdate(context);
 
+    final save = _api.post('/cart', <String, dynamic>{
+      'productId': numericId,
+      'quantity': _toInt(normalized['quantity'], fallback: 1),
+    });
+    final tracked = save.then<void>((_) {}, onError: (Object _) {});
+    _pendingSaves.add(tracked);
+    unawaited(tracked.whenComplete(() => _pendingSaves.remove(tracked)));
+
     try {
-      await _api.post('/cart', <String, dynamic>{
-        'productId': numericId,
-        'quantity': _toInt(normalized['quantity'], fallback: 1),
-      });
+      await save;
       // Refresh the authoritative cart without blocking the visible UI.
       unawaited(_refreshCartInBackground());
     } catch (error) {

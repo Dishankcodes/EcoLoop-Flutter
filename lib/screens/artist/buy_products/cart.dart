@@ -85,6 +85,19 @@ class _CartState extends State<Cart> {
       });
     }
     try {
+      // An item just added may still be saving: show the items already
+      // known on this phone right away, and read the server cart only once
+      // that save has finished, so the new item is never dropped.
+      if (CartPopup.hasPendingSaves) {
+        if (_cartItems.isEmpty && !CartPopup.isEmpty && mounted) {
+          setState(() {
+            _cartItems.addAll(CartPopup.items.map(_normalizeItem));
+            _cartLoading = false;
+          });
+        }
+        await CartPopup.waitForPendingSaves();
+        if (!mounted) return;
+      }
       final response = await _api.get('/cart');
       final rows = _extractCartRows(response);
       final active = <Map<String, dynamic>>[];

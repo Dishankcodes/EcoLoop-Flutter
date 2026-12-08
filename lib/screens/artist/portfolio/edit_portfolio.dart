@@ -39,6 +39,11 @@ class _PortfolioEditorPageState extends State<PortfolioEditorPage> {
   bool _featured = false;
   bool _saving = false;
 
+  // Categories come from the backend (the same list as Add Product).
+  List<String> _categoryNames = <String>[];
+  bool _loadingCategories = true;
+  String? _categoryError;
+
   Map<String, dynamic>? get _item => widget.item;
 
   bool get _isEditing => _item != null;
@@ -132,6 +137,111 @@ class _PortfolioEditorPageState extends State<PortfolioEditorPage> {
     final featured =
         item['featured'] ?? item['isFeatured'] ?? item['is_featured'];
     _featured = featured == true || '$featured'.toLowerCase() == 'true';
+    _loadCategories();
+  }
+
+  Future<void> _loadCategories() async {
+    if (mounted) {
+      setState(() {
+        _loadingCategories = true;
+        _categoryError = null;
+      });
+    }
+    try {
+      final result = await _api.get('/categories');
+      final rows = result is List
+          ? result
+          : result is Map && result['data'] is List
+          ? result['data'] as List
+          : const <dynamic>[];
+      final names = <String>[];
+      for (final row in rows.whereType<Map>()) {
+        final name = (row['name'] ?? row['categoryName'] ?? '')
+            .toString()
+            .trim();
+        if (name.isNotEmpty && !names.contains(name)) names.add(name);
+      }
+      if (!mounted) return;
+      setState(() {
+        _categoryNames = names;
+        _loadingCategories = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loadingCategories = false;
+        _categoryError = error.toString().replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
+  Widget _categoryField() {
+    final current = _category.text.trim();
+    // A project saved earlier with its own category keeps it as an option.
+    final options = <String>[
+      ..._categoryNames,
+      if (current.isNotEmpty && !_categoryNames.contains(current)) current,
+    ];
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(13),
+      borderSide: BorderSide(color: ArtistColors.border),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: DropdownButtonFormField<String>(
+        value: current.isEmpty ? null : current,
+        isExpanded: true,
+        items: options
+            .map(
+              (name) => DropdownMenuItem<String>(
+                value: name,
+                child: Text(name, style: ArtistTextStyles.bodyMedium),
+              ),
+            )
+            .toList(),
+        onChanged: _saving
+            ? null
+            : (value) => setState(() => _category.text = value ?? ''),
+        validator: (value) =>
+            (value == null || value.trim().isEmpty) ? 'Select a category' : null,
+        decoration: InputDecoration(
+          labelText: 'Category *',
+          hintText: _loadingCategories
+              ? 'Loading categories...'
+              : 'Select a category',
+          helperText: _categoryError == null
+              ? null
+              : 'Could not load categories. Use the retry button.',
+          filled: true,
+          fillColor: ArtistColors.surface,
+          border: border,
+          enabledBorder: border,
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(13),
+            borderSide: const BorderSide(
+              color: ArtistColors.primary,
+              width: 1.5,
+            ),
+          ),
+          suffixIcon: _loadingCategories
+              ? const Padding(
+                  padding: EdgeInsets.all(14),
+                  child: SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                )
+              : _categoryError != null
+              ? IconButton(
+                  tooltip: 'Retry',
+                  onPressed: _loadCategories,
+                  icon: const Icon(Icons.refresh_rounded),
+                )
+              : null,
+        ),
+      ),
+    );
   }
 
   @override
@@ -331,14 +441,7 @@ class _PortfolioEditorPageState extends State<PortfolioEditorPage> {
                     : null,
                 maxLength: 5000,
               ),
-              _field(
-                _category,
-                'Category *',
-                'e.g. Home decor, Furniture, Art',
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Enter a category' : null,
-                maxLength: 80,
-              ),
+              _categoryField(),
               _field(
                 _materials,
                 'Materials reused',

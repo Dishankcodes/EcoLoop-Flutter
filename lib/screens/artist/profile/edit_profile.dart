@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -7,6 +8,7 @@ import '../../../app_theme/artist/artist_colors.dart';
 import '../../../app_theme/artist/artist_text_styles.dart';
 import '../../../services/ecoloop_api.dart';
 import '../../../services/image_picker_service.dart';
+import '../../../services/location_data_cache.dart';
 import '../../../shared_preferences_util.dart';
 
 /// Edits the authenticated artist row in Google Sheets via PUT /profile.
@@ -109,8 +111,11 @@ class _EditProfileState extends State<EditProfile> {
     try {
       // Profile is account-specific; location data is shared and can be cached.
       final profileFuture = _api.get('/profile');
+      // States come from the list saved on this phone (downloaded once).
       final statesFuture = _statesCache == null
-          ? _api.get('/locations/states')
+          ? LocationDataCache.instance.getStates().then<dynamic>(
+              (states) => states.map((state) => state.toJson()).toList(),
+            )
           : Future<dynamic>.value(_statesCache);
       final values = await Future.wait<dynamic>([profileFuture, statesFuture]);
       final profile = _asMap(values[0]);
@@ -151,9 +156,12 @@ class _EditProfileState extends State<EditProfile> {
       if (matchedState != null) {
         _selectedStateCode = _stateCode(matchedState);
         _selectedStateName = _stateName(matchedState);
-        await _loadCities(
-          _selectedStateCode!,
-          selectCityName: _text(profile['city']),
+        // Show the form now; the city list fills in right after.
+        unawaited(
+          _loadCities(
+            _selectedStateCode!,
+            selectCityName: _text(profile['city']),
+          ),
         );
       } else {
         // The saved text still came from the profile sheet, but it is not a
@@ -181,7 +189,9 @@ class _EditProfileState extends State<EditProfile> {
       final cached = _citiesCache[stateCode];
       final result =
           cached ??
-          await _api.get('/locations/cities', query: {'stateCode': stateCode});
+          (await LocationDataCache.instance.getCities(
+            stateCode,
+          )).map((city) => city.toJson()).toList();
       final cities = _asList(result);
       _citiesCache[stateCode] = cities;
       if (!mounted) return;
