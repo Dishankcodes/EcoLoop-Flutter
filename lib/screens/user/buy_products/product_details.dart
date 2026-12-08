@@ -41,6 +41,7 @@ class _ProductDetailsState extends State<ProductDetails> {
   int _quantity = 1;
   bool _isWishlisted = false;
   bool _wishlistBusy = false;
+  bool _sharing = false;
   bool _cartAdding = false;
   bool _reviewsLoading = false;
   bool _eligibilityLoading = false;
@@ -88,6 +89,7 @@ class _ProductDetailsState extends State<ProductDetails> {
       final nested = _asMap(root['data']);
       final fetched = nested.isNotEmpty ? nested : root;
       if (fetched.isNotEmpty && mounted) {
+        _shareCountsWithCaller(fetched);
         setState(() {
           _product = <String, dynamic>{..._product, ...fetched};
           final rawImages = _product['imageUrls'] ?? _product['images'];
@@ -105,6 +107,24 @@ class _ProductDetailsState extends State<ProductDetails> {
       if (mounted) setState(() => _detailsError = e.toString());
     } finally {
       if (mounted) setState(() => _detailsLoading = false);
+    }
+  }
+
+  /// The marketplace/wishlist card that opened this page shows the same
+  /// product map; keep its view and save counts current for when the user
+  /// goes back.
+  void _shareCountsWithCaller(Map<String, dynamic> values) {
+    try {
+      for (final key in const [
+        'views',
+        'wishlistCount',
+        'isWishlisted',
+        'wishlisted',
+      ]) {
+        if (values.containsKey(key)) widget.product[key] = values[key];
+      }
+    } catch (_) {
+      // The caller passed a read-only map; nothing to update.
     }
   }
 
@@ -2401,6 +2421,10 @@ class _ProductDetailsState extends State<ProductDetails> {
         _product['isWishlisted'] = saved;
         _product['wishlisted'] = saved;
       });
+      _shareCountsWithCaller(<String, dynamic>{
+        'isWishlisted': saved,
+        'wishlisted': saved,
+      });
     } catch (_) {
       // If the wishlist request temporarily fails, retain the value supplied
       // by Marketplace instead of resetting the heart to the unsaved state.
@@ -2433,9 +2457,21 @@ class _ProductDetailsState extends State<ProductDetails> {
         });
       }
       if (mounted) {
+        final oldCount = _product['wishlistCount'] is num
+            ? (_product['wishlistCount'] as num).toInt()
+            : int.tryParse('${_product['wishlistCount'] ?? 0}') ?? 0;
+        final newCount = (oldCount + (wasSaved ? -1 : 1))
+            .clamp(0, 1 << 30)
+            .toInt();
         setState(() {
           _product['isWishlisted'] = !wasSaved;
           _product['wishlisted'] = !wasSaved;
+          _product['wishlistCount'] = newCount;
+        });
+        _shareCountsWithCaller(<String, dynamic>{
+          'isWishlisted': !wasSaved,
+          'wishlisted': !wasSaved,
+          'wishlistCount': newCount,
         });
         _showMessage(
           wasSaved ? 'Removed from your wishlist.' : 'Added to your wishlist.',
@@ -2531,6 +2567,26 @@ class _ProductDetailsState extends State<ProductDetails> {
   /// Includes the real product details and attaches the first product image
   /// when that image can be downloaded successfully.
   Future<void> _shareProduct() async {
+    if (!mounted || _sharing) return;
+    _sharing = true;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('Preparing to share…'),
+          duration: Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    try {
+      await _shareProductNow();
+    } finally {
+      _sharing = false;
+      if (mounted) ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    }
+  }
+
+  Future<void> _shareProductNow() async {
     if (!mounted) return;
 
     final productName = title;
@@ -2577,7 +2633,7 @@ Discover sustainable products with EcoLoop!
         try {
           final response = await http
               .get(Uri.parse(imageUrl.trim()))
-              .timeout(const Duration(seconds: 15));
+              .timeout(const Duration(seconds: 6));
 
           if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
             final uri = Uri.parse(imageUrl.trim());

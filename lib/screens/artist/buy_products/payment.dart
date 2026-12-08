@@ -826,6 +826,7 @@ class _PaymentState extends State<Payment> {
             child: image.isNotEmpty
                 ? Image.network(
                     image,
+                    cacheWidth: 144,
                     fit: BoxFit.cover,
                     errorBuilder: (_, _, _) {
                       return const Icon(

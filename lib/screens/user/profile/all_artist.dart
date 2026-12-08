@@ -193,21 +193,40 @@ class _AllArtistState extends State<AllArtist> {
     final wasFollowing = _isFollowing(artist);
     setState(() => _updatingIds.add(id));
     try {
+      final dynamic reply;
       if (wasFollowing) {
-        await _api.delete('/artists/$id/follow');
+        reply = await _api.delete('/artists/$id/follow');
       } else {
-        await _api.post('/artists/$id/follow', <String, dynamic>{});
+        reply = await _api.post('/artists/$id/follow', <String, dynamic>{});
       }
       if (!mounted) return;
+      // The server returns the new follower count; show it right away.
+      final replyMap = reply is Map ? reply : const <String, dynamic>{};
+      final replyData = replyMap['data'] is Map ? replyMap['data'] as Map : replyMap;
+      final serverCount = replyData['followerCount'];
       setState(() {
         final index = _artists.indexWhere(
           (item) =>
               _toInt(item['artistId'] ?? item['artist_id'] ?? item['id']) == id,
         );
         if (index >= 0) {
+          final current = _artists[index];
+          final oldCount = _toInt(
+            current['followerCount'] ??
+                current['followersCount'] ??
+                current['followers'],
+          );
+          final newCount = serverCount is num
+              ? serverCount.toInt()
+              : (oldCount + (wasFollowing ? -1 : 1)).clamp(0, 1 << 30).toInt();
           _artists[index] = <String, dynamic>{
-            ..._artists[index],
+            ...current,
             'isFollowing': !wasFollowing,
+            'following': !wasFollowing,
+            'followerCount': newCount,
+            if (current.containsKey('followersCount')) 'followersCount': newCount,
+            if (current['followers'] is num || current['followers'] is String)
+              'followers': newCount,
           };
         }
       });

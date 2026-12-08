@@ -76,6 +76,16 @@ class EcoLoopApi {
   /// A generation counter prevents an older request from repopulating
   /// the cache after invalidation.
   void invalidateCache() {
+    // Remember which account pages were in use, so they can be loaded again
+    // in the background right after this write (see _rewarmAfterWrite).
+    final cutoff = DateTime.now().subtract(const Duration(minutes: 10));
+    for (final entry in _getCache.values) {
+      if (entry.query.isEmpty &&
+          !_isReferencePath(entry.path) &&
+          entry.lastAccessedAt.isAfter(cutoff)) {
+        _rewarmPaths.add(entry.path);
+      }
+    }
     _cacheGeneration++;
     // Categories and states/cities are reference data that no app write can
     // change, so they are kept. Everything else is cleared exactly as before.
@@ -86,6 +96,45 @@ class EcoLoopApi {
     // shown from disk after a restart.
     _persistTimer?.cancel();
     _persistNow(allowEmpty: true);
+    _scheduleRewarm();
+  }
+
+  final Set<String> _rewarmPaths = <String>{};
+  Timer? _rewarmTimer;
+
+  /// After a save, every cached page is dropped (so nothing stale is shown).
+  /// The pages the user was using are then fetched again in the background,
+  /// a moment later, so going back to them does not wait on the server.
+  void _scheduleRewarm() {
+    if (_rewarmPaths.isEmpty) return;
+    _rewarmTimer?.cancel();
+    _rewarmTimer = Timer(const Duration(milliseconds: 1500), () {
+      unawaited(_rewarmAfterWrite());
+    });
+  }
+
+  Future<void> _rewarmAfterWrite() async {
+    if (_token.isEmpty) {
+      _rewarmPaths.clear();
+      return;
+    }
+    // Most recently relevant first; at most 8, three at a time.
+    final paths = _rewarmPaths.take(8).toList(growable: false);
+    _rewarmPaths.clear();
+    for (var i = 0; i < paths.length; i += 3) {
+      await Future.wait<void>(
+        paths.skip(i).take(3).map((path) async {
+          if (_getCache.containsKey(_cacheKey(path, const <String, dynamic>{}))) {
+            return; // A screen already reloaded it.
+          }
+          try {
+            await get(path);
+          } catch (_) {
+            // Background only; the page handles errors when opened.
+          }
+        }),
+      );
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -126,13 +175,21 @@ class EcoLoopApi {
     '/selling/earnings',
     '/donations',
     '/custom-services/mine',
+    '/custom-services/artists',
+    '/artist/analytics',
+    '/artist/analytics/earnings',
+    '/artist/analytics/products',
+    '/artist/orders',
+    '/artist/custom-services',
+    '/artist/portfolio',
+    '/artist/product-reviews',
   };
 
   bool _isPersistablePath(String path) =>
       _isReferencePath(path) ||
       path == '/products' ||
       _persistableAccountPaths.contains(path) ||
-      RegExp(r'^/artists/d+/(portfolio|reviews|followers)$').hasMatch(path);
+      RegExp(r'^/artists/\d+/(portfolio|reviews|followers)$').hasMatch(path);
 
   /// Private entries are saved and restored only for the current account.
   bool _belongsToCurrentAccount(String cacheKey, String path) {
@@ -283,10 +340,28 @@ class EcoLoopApi {
   Future<void> prefetchAccountPages() async {
     if (_prefetchingAccountPages || _token.isEmpty) return;
     if (!Prefs.getBool('isLoggedIn')) return;
-    if (Prefs.getString('userRole').toLowerCase() == 'artist') return;
+    final isArtist = Prefs.getString('userRole').toLowerCase() == 'artist';
     _prefetchingAccountPages = true;
     try {
-      const paths = <String>[
+      const artistPaths = <String>[
+        '/artist/analytics',
+        '/my/products',
+        '/artist/orders',
+        '/profile',
+        '/artist/portfolio',
+        '/artist/custom-services',
+        '/notifications',
+        '/artist/analytics/earnings',
+        '/artist/analytics/products',
+        '/artist/product-reviews',
+        '/my/following',
+        '/orders',
+        '/my/reviews',
+        '/addresses',
+        '/wishlist',
+        '/categories',
+      ];
+      const userPaths = <String>[
         '/orders',
         '/payments',
         '/my/reviews',
@@ -294,8 +369,12 @@ class EcoLoopApi {
         '/addresses',
         '/my/following',
         '/artists',
+        '/wishlist',
+        '/notifications',
+        '/custom-services/artists',
         '/categories',
       ];
+      final paths = isArtist ? artistPaths : userPaths;
       final now = DateTime.now();
       final due = paths.where((path) {
         final cached = _getCache[_cacheKey(path, const <String, dynamic>{})];

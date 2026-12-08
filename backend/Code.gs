@@ -5082,27 +5082,6 @@ function publicArtists_(token) {
   return { artists: artists, count: artists.length };
 }
 
-function customServiceArtists_(token) {
-  const auth = requireUser_(token);
-  const user = auth.account;
-  const city = String(user.city || '').trim().toLowerCase();
-  const state = String(user.state || '').trim().toLowerCase();
-  const artists = getRows_('Artists').filter(function (a) {
-    return String(a.status || 'active').toLowerCase() === 'active';
-  }).map(function (a) {
-    const sameCity = String(a.city || '').trim().toLowerCase() === city && city !== '';
-    const sameState = String(a.state || '').trim().toLowerCase() === state && state !== '';
-    return { artistId: Number(a.artistId), name: String(a.userName || ''), city: String(a.city || ''),
-      state: String(a.state || ''), profilePhotoUrl: String(a.profilePhotoUrl || ''),
-      skills: String(a.skills || ''), sameCity: sameCity, sameState: sameState };
-  });
-  artists.sort(function (a, b) {
-    if (a.sameCity !== b.sameCity) return a.sameCity ? -1 : 1;
-    if (a.sameState !== b.sameState) return a.sameState ? -1 : 1;
-    return a.name.localeCompare(b.name);
-  });
-  return { artists: artists.slice(0, 10), userCity: user.city || '', userState: user.state || '' };
-}
 
 function createCustomService_(token, b) {
   const auth = requireUser_(token);
@@ -5934,13 +5913,6 @@ function saveFile_(base64, fileName, mimeType, folderName, maxMb) {
   return file.getUrl();
 }
 
-function getFolder_(folderName) {
-  const roots = DriveApp.getFoldersByName(CONFIG.ROOT_FOLDER);
-  const root = roots.hasNext() ? roots.next() : DriveApp.createFolder(CONFIG.ROOT_FOLDER);
-  const children = root.getFoldersByName(folderName);
-
-  return children.hasNext() ? children.next() : root.createFolder(folderName);
-}
 
 function publicDriveImageUrl_(value) {
   const url = String(value || '').trim();
@@ -6504,7 +6476,7 @@ function testRazorpayCredentials() {
 // - GET /health returns "performancePatch": "3" when this version is live.
 // ===========================================================================
 
-var PERF_PATCH_VERSION = '3';
+var PERF_PATCH_VERSION = '5';
 
 // Sheets whose changes affect the public GET /products response.
 var PRODUCT_LISTING_SHEETS_ = {
@@ -7757,4 +7729,80 @@ function saveAiChatTurn_(auth, userMessage, assistantMessage) {
     }));
   });
   invalidateSheetCache_('AI_Chat_History');
+}
+
+// ---------------------------------------------------------------------------
+// VERSION 4: custom service artist preference list
+// ---------------------------------------------------------------------------
+
+/**
+ * Same ranking as before (same city, then same state, then name), but every
+ * active artist is returned. Before, only the first 10 came back, so the app's
+ * artist search could never find anyone outside them. The app still shows at
+ * most 10 at a time.
+ */
+function customServiceArtists_(token) {
+  const auth = requireUser_(token);
+  const user = auth.account;
+  const city = String(user.city || '').trim().toLowerCase();
+  const state = String(user.state || '').trim().toLowerCase();
+  const artists = getRows_('Artists').filter(function (a) {
+    return String(a.status || 'active').toLowerCase() === 'active';
+  }).map(function (a) {
+    const sameCity = String(a.city || '').trim().toLowerCase() === city && city !== '';
+    const sameState = String(a.state || '').trim().toLowerCase() === state && state !== '';
+    return { artistId: Number(a.artistId), name: String(a.userName || ''), city: String(a.city || ''),
+      state: String(a.state || ''), profilePhotoUrl: String(a.profilePhotoUrl || ''),
+      skills: String(a.skills || ''), sameCity: sameCity, sameState: sameState };
+  });
+  artists.sort(function (a, b) {
+    if (a.sameCity !== b.sameCity) return a.sameCity ? -1 : 1;
+    if (a.sameState !== b.sameState) return a.sameState ? -1 : 1;
+    return a.name.localeCompare(b.name);
+  });
+  return { artists: artists, userCity: user.city || '', userState: user.state || '' };
+}
+
+// ---------------------------------------------------------------------------
+// VERSION 5: faster photo uploads
+// ---------------------------------------------------------------------------
+
+/**
+ * Same folders as before (ROOT_FOLDER / folderName, created when missing), but
+ * the folder ID is remembered in Script Properties. Before, every upload
+ * searched Drive by name twice, about 1-2 seconds each time, and a portfolio
+ * item with before and after photos did that twice. If a remembered folder
+ * was deleted or trashed, it is looked up by name again as before.
+ */
+function getFolder_(folderName) {
+  REQUEST_STATE_.folders = REQUEST_STATE_.folders || {};
+  if (REQUEST_STATE_.folders[folderName]) return REQUEST_STATE_.folders[folderName];
+
+  const key = 'ecoloop_folder_id_' + CONFIG.ROOT_FOLDER + '/' + folderName;
+  let props = null;
+  try { props = PropertiesService.getScriptProperties(); } catch (ignored) {}
+
+  let folder = null;
+  const savedId = props ? props.getProperty(key) : null;
+  if (savedId) {
+    try {
+      const saved = DriveApp.getFolderById(savedId);
+      if (!saved.isTrashed()) folder = saved;
+    } catch (ignored) {
+      // Deleted or no longer accessible: fall back to the name lookup.
+    }
+  }
+
+  if (!folder) {
+    const roots = DriveApp.getFoldersByName(CONFIG.ROOT_FOLDER);
+    const root = roots.hasNext() ? roots.next() : DriveApp.createFolder(CONFIG.ROOT_FOLDER);
+    const children = root.getFoldersByName(folderName);
+    folder = children.hasNext() ? children.next() : root.createFolder(folderName);
+    if (props) {
+      try { props.setProperty(key, folder.getId()); } catch (ignored) {}
+    }
+  }
+
+  REQUEST_STATE_.folders[folderName] = folder;
+  return folder;
 }

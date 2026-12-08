@@ -777,7 +777,7 @@ class _BuyingOrderDetailsState extends State<BuyingOrderDetails> {
               color: ArtistColors.primary,
               size: 27,
             )
-          : Image.network(
+          : TapToZoom(urls: <String>[imageUrl], child: Image.network(
               imageUrl,
               fit: BoxFit.cover,
               errorBuilder: (context, error, stackTrace) => const Icon(
@@ -785,7 +785,7 @@ class _BuyingOrderDetailsState extends State<BuyingOrderDetails> {
                 color: ArtistColors.primary,
                 size: 27,
               ),
-            ),
+            )),
     );
   }
 

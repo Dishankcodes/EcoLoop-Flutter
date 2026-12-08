@@ -603,7 +603,7 @@ class _CustomServiceState extends State<CustomService> {
                               radius: 23,
                               backgroundColor: AppColors.light,
                               backgroundImage: photo.isNotEmpty
-                                  ? NetworkImage(photo)
+                                  ? ResizeImage(NetworkImage(photo), width: 140)
                                   : null,
                               child: photo.isEmpty
                                   ? const Icon(

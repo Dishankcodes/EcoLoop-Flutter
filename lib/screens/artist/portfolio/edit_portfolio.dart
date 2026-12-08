@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -149,9 +150,9 @@ class _PortfolioEditorPageState extends State<PortfolioEditorPage> {
     try {
       final file = await _picker.pickImage(
         source: ImageSource.gallery,
-        imageQuality: 82,
-        maxWidth: 1800,
-        maxHeight: 1800,
+        imageQuality: 80,
+        maxWidth: 1280,
+        maxHeight: 1280,
       );
       if (!mounted || file == null) return;
       setState(() {
@@ -189,7 +190,7 @@ class _PortfolioEditorPageState extends State<PortfolioEditorPage> {
         ? 'gif'
         : 'jpg';
     return {
-      'imageBase64${prefix}': base64Encode(bytes),
+      'imageBase64${prefix}': await compute(base64Encode, bytes),
       'fileName${prefix}':
           '${prefix.toLowerCase()}_${DateTime.now().millisecondsSinceEpoch}.$ext',
       'mimeType${prefix}': mime,

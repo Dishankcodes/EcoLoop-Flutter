@@ -69,8 +69,9 @@ class ImagePickerService {
   }) async {
     final XFile? pickedFile = await _imagePicker.pickImage(
       source: source,
-      maxWidth: 1600,
-      maxHeight: 1600,
+      // A profile photo is shown small; 1024px keeps it sharp and quick to send.
+      maxWidth: 1024,
+      maxHeight: 1024,
       imageQuality: 85,
     );
 
@@ -94,7 +95,7 @@ class ImagePickerService {
 
     final String fileName = _createFileName(pickedFile.name);
     final String mimeType = _getMimeType(fileName);
-    final String base64Image = base64Encode(bytes);
+    final String base64Image = await compute(base64Encode, bytes);
 
     final String token =
         (Prefs.getString('userRole').toLowerCase() == 'artist'

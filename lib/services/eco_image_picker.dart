@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -10,7 +11,8 @@ class SelectedEcoImage {
   const SelectedEcoImage(this.file, this.bytes);
 
   Future<Map<String, dynamic>> toApiPayload() async => {
-    'base64': base64Encode(bytes),
+    // Encoded off the main thread so the screen keeps moving while saving.
+    'base64': await compute(base64Encode, bytes),
     'fileName': file.name,
     'mimeType': mimeType,
   };
@@ -38,16 +40,16 @@ class EcoImagePicker {
     List<XFile> files;
     if (source == ImageSource.gallery) {
       files = await _picker.pickMultiImage(
-        maxWidth: 1600,
-        maxHeight: 1600,
-        imageQuality: 82,
+        maxWidth: 1280,
+        maxHeight: 1280,
+        imageQuality: 80,
       );
     } else {
       final file = await _picker.pickImage(
         source: source,
-        maxWidth: 1600,
-        maxHeight: 1600,
-        imageQuality: 82,
+        maxWidth: 1280,
+        maxHeight: 1280,
+        imageQuality: 80,
       );
       files = file == null ? <XFile>[] : <XFile>[file];
     }
@@ -68,11 +70,8 @@ class EcoImagePicker {
   static Future<List<Map<String, dynamic>>> payload(
     List<SelectedEcoImage> images,
   ) async {
-    final items = <Map<String, dynamic>>[];
-    for (final image in images) {
-      items.add(await image.toApiPayload());
-    }
-    return items;
+    // All photos are encoded at the same time, in the original order.
+    return Future.wait(images.map((image) => image.toApiPayload()));
   }
 
   static Widget gallery({

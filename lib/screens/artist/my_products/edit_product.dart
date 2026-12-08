@@ -4,6 +4,7 @@ import '../../../app_theme/artist/artist_colors.dart';
 import '../../../app_theme/artist/artist_text_styles.dart';
 import '../../../services/eco_image_picker.dart';
 import '../../../services/ecoloop_api.dart';
+import '../../../widgets/photo_viewer.dart';
 
 class EditProduct extends StatefulWidget {
   final Map<String, dynamic> product;
@@ -538,7 +539,7 @@ class _EditProductState extends State<EditProduct> {
       final url = _existingImageUrls[index];
       images.add(
         _buildImageTile(
-          child: Image.network(
+          child: TapToZoom(urls: _existingImageUrls, index: index, child: Image.network(
             url,
             fit: BoxFit.cover,
             errorBuilder: (_, __, ___) => const Center(
@@ -552,7 +553,7 @@ class _EditProductState extends State<EditProduct> {
                 : const Center(
                     child: CircularProgressIndicator(strokeWidth: 2),
                   ),
-          ),
+          )),
           onRemove: () => setState(() {
             _existingImageUrls.removeAt(index);
             _imagesChanged = true;

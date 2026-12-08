@@ -866,7 +866,7 @@ class _SellingOrderDetailsState extends State<SellingOrderDetails> {
                         color: ArtistColors.primary,
                         size: 28,
                       )
-                    : Image.network(
+                    : TapToZoom(urls: <String>[buyerImage], child: Image.network(
                         buyerImage,
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) =>
@@ -875,7 +875,7 @@ class _SellingOrderDetailsState extends State<SellingOrderDetails> {
                               color: ArtistColors.primary,
                               size: 28,
                             ),
-                      ),
+                      )),
               ),
 
               const SizedBox(width: 12),

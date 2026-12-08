@@ -264,6 +264,18 @@ class _MarketplaceState extends State<Marketplace> {
     return isArtist == (_currentAccountType == 'artist');
   }
 
+  void _bumpWishlistCount(Map<String, dynamic> product, int delta) {
+    try {
+      final raw = product['wishlistCount'];
+      final current = raw is num ? raw.toInt() : int.tryParse('${raw ?? 0}') ?? 0;
+      product['wishlistCount'] = (current + delta).clamp(0, 1 << 30).toInt();
+      product['isWishlisted'] = delta > 0;
+      product['wishlisted'] = delta > 0;
+    } catch (_) {
+      // Read-only map: the next refresh brings the server count.
+    }
+  }
+
   Future<bool> _toggleWishlist(Map<String, dynamic> product) async {
     final id = _idOf(product);
     if (id.isEmpty || _wishlistBusyIds.contains(id)) return false;
@@ -273,15 +285,28 @@ class _MarketplaceState extends State<Marketplace> {
     try {
       if (wasSaved) {
         await _api.delete('/wishlist/$id');
-        if (mounted) setState(() => _wishlistProductIds.remove(id));
+        if (mounted) {
+          setState(() {
+            _wishlistProductIds.remove(id);
+            _bumpWishlistCount(product, -1);
+          });
+        }
       } else {
         final numericId = int.tryParse(id);
         if (numericId == null) {
           throw Exception('This product has an invalid ID.');
         }
         await _api.post('/wishlist', <String, dynamic>{'productId': numericId});
-        if (mounted) setState(() => _wishlistProductIds.add(id));
+        if (mounted) {
+          setState(() {
+            _wishlistProductIds.add(id);
+            _bumpWishlistCount(product, 1);
+          });
+        }
       }
+      // Saving clears the app's cache; reload the wishlist now so the
+      // Wishlist page opens without waiting.
+      unawaited(_api.get('/wishlist').catchError((_) => null));
       if (mounted) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
@@ -645,11 +670,13 @@ class _MarketplaceState extends State<Marketplace> {
           // WISHLIST SHORTCUT
           IconButton(
             tooltip: 'Wishlist',
-            onPressed: () {
-              Navigator.push(
+            onPressed: () async {
+              await Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const Wishlist()),
               );
+              // Items removed on the wishlist page must lose their heart here.
+              if (mounted) unawaited(_loadAccountAndWishlist());
             },
             icon: const Icon(
               Icons.favorite_border_rounded,
@@ -1056,7 +1083,24 @@ class _MarketplaceState extends State<Marketplace> {
         ),
       ),
     );
-    if (!mounted || !widget.returnToCheckoutOnSelect || result == null) return;
+    if (!mounted) return;
+    if (!widget.returnToCheckoutOnSelect || result == null) {
+      // The details page updated this card's view/save counts and heart.
+      setState(() {
+        final saved =
+            product['isWishlisted'] == true || product['wishlisted'] == true;
+        final id = _idOf(product);
+        if (id.isNotEmpty) {
+          if (saved) {
+            _wishlistProductIds.add(id);
+          } else if (product.containsKey('isWishlisted') ||
+              product.containsKey('wishlisted')) {
+            _wishlistProductIds.remove(id);
+          }
+        }
+      });
+      return;
+    }
     Navigator.pop(context, result);
   }
 

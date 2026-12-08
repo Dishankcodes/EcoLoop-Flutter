@@ -79,21 +79,26 @@ class _NotificationsState extends State<Notifications> {
       return;
     }
 
+    // Open it straight away and mark it read on screen; the server is told in
+    // the background (about 2 seconds) and the change is undone if it fails.
+    void setRead(bool value) {
+      final index = _notifications.indexWhere(
+        (item) => _asInt(item['notificationId'] ?? item['id']) == id,
+      );
+      if (index >= 0) _notifications[index]['isRead'] = value;
+    }
+
+    setState(() => setRead(true));
+    final updated = _notifications.firstWhere(
+      (item) => _asInt(item['notificationId'] ?? item['id']) == id,
+      orElse: () => notification,
+    );
+    _showDetails(updated);
     try {
       await _api.post('/notifications/$id/read', <String, dynamic>{});
-      if (!mounted) return;
-      setState(() {
-        final index = _notifications.indexWhere(
-          (item) => _asInt(item['notificationId'] ?? item['id']) == id,
-        );
-        if (index >= 0) _notifications[index]['isRead'] = true;
-      });
-      final updated = _notifications.firstWhere(
-        (item) => _asInt(item['notificationId'] ?? item['id']) == id,
-        orElse: () => notification,
-      );
-      _showDetails(updated);
     } catch (error) {
+      if (!mounted) return;
+      setState(() => setRead(false));
       _showMessage(_friendlyError(error));
     }
   }
@@ -108,15 +113,24 @@ class _NotificationsState extends State<Notifications> {
     int succeeded = 0;
     String? firstError;
 
-    for (final notification in unread) {
-      final id = _asInt(notification['notificationId'] ?? notification['id']);
-      if (id <= 0) continue;
-      try {
-        await _api.post('/notifications/$id/read', <String, dynamic>{});
-        succeeded++;
-      } catch (error) {
-        firstError ??= _friendlyError(error);
-      }
+    // Several at a time instead of one after another (about 2 seconds each).
+    final ids = unread
+        .map((item) => _asInt(item['notificationId'] ?? item['id']))
+        .where((id) => id > 0)
+        .toList(growable: false);
+    const batchSize = 5;
+    for (var start = 0; start < ids.length; start += batchSize) {
+      final batch = ids.skip(start).take(batchSize);
+      await Future.wait(
+        batch.map((id) async {
+          try {
+            await _api.post('/notifications/$id/read', <String, dynamic>{});
+            succeeded++;
+          } catch (error) {
+            firstError ??= _friendlyError(error);
+          }
+        }),
+      );
     }
 
     if (!mounted) return;

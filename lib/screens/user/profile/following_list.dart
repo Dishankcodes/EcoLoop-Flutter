@@ -214,11 +214,12 @@ class _FollowingListState extends State<FollowingList> {
     }
   }
 
-  void _openArtist(Map<String, dynamic> artist) {
-    Navigator.push(
+  Future<void> _openArtist(Map<String, dynamic> artist) async {
+    await Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => ArtistProfile(artist: artist)),
     );
+    if (mounted) _loadFollowing(showLoader: false);
   }
 
   @override
