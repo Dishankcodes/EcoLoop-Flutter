@@ -82,6 +82,10 @@ class EcoLoopApi {
     _getCache.removeWhere((_, entry) => !_isReferencePath(entry.path));
     _refreshingCacheKeys.clear();
     _inFlightGets.clear();
+    // Keep the saved copy in step, so data changed by this write is never
+    // shown from disk after a restart.
+    _persistTimer?.cancel();
+    _persistNow(allowEmpty: true);
   }
 
   // ---------------------------------------------------------------------------
@@ -102,9 +106,42 @@ class EcoLoopApi {
       path == '/locations/states' ||
       path == '/locations/cities';
 
-  /// Only public, account-independent responses are written to disk.
+  /// Account pages saved on this device, so they open instantly after a
+  /// restart. They are saved only for the signed-in account (the cache key
+  /// contains the account token) and refreshed in the background on use.
+  static const Set<String> _persistableAccountPaths = <String>{
+    '/orders',
+    '/payments',
+    '/my/reviews',
+    '/my/products',
+    '/addresses',
+    '/my/following',
+    '/artists',
+    '/wishlist',
+    '/rewards',
+    '/eco-impact',
+    '/auth/me',
+    '/profile',
+    '/selling/orders',
+    '/selling/earnings',
+    '/donations',
+    '/custom-services/mine',
+  };
+
   bool _isPersistablePath(String path) =>
-      _isReferencePath(path) || path == '/products';
+      _isReferencePath(path) ||
+      path == '/products' ||
+      _persistableAccountPaths.contains(path) ||
+      RegExp(r'^/artists/d+/(portfolio|reviews|followers)$').hasMatch(path);
+
+  /// Private entries are saved and restored only for the current account.
+  bool _belongsToCurrentAccount(String cacheKey, String path) {
+    if (!_isPrivateSnapshotPath(path)) return true;
+    final token = _token;
+    if (token.isEmpty) return false;
+    final role = Prefs.getString('userRole').toLowerCase();
+    return cacheKey.endsWith('#$role:$token');
+  }
 
   /// Restores the last public catalogue responses saved on this device.
   ///
@@ -138,6 +175,7 @@ class EcoLoopApi {
 
         final cacheKey = key.toString();
         if (_getCache.containsKey(cacheKey)) return;
+        if (!_belongsToCurrentAccount(cacheKey, path)) return;
 
         _getCache[cacheKey] = _CachedGet(
           value: _copyJsonValue(item['value']),
@@ -162,11 +200,12 @@ class EcoLoopApi {
     _persistTimer = Timer(const Duration(seconds: 1), _persistNow);
   }
 
-  void _persistNow() {
+  void _persistNow({bool allowEmpty = false}) {
     try {
       final payload = <String, dynamic>{};
       _getCache.forEach((key, entry) {
         if (!_isPersistablePath(entry.path)) return;
+        if (!_belongsToCurrentAccount(key, entry.path)) return;
         payload[key] = <String, dynamic>{
           'path': entry.path,
           'query': entry.query,
@@ -174,7 +213,22 @@ class EcoLoopApi {
           'value': entry.value,
         };
       });
-      if (payload.isEmpty) return;
+      // Public catalogue data no write can make wrong (it is refreshed on use)
+      // stays saved even when it is not in memory right now.
+      try {
+        final raw = Prefs.getString(_persistedCacheKey);
+        final saved = raw.isEmpty ? null : jsonDecode(raw);
+        if (saved is Map) {
+          saved.forEach((key, item) {
+            if (item is! Map || payload.containsKey(key)) return;
+            final path = item['path']?.toString() ?? '';
+            if (_isPersistablePath(path) && !_isPrivateSnapshotPath(path)) {
+              payload[key.toString()] = item;
+            }
+          });
+        }
+      } catch (_) {}
+      if (payload.isEmpty && !allowEmpty) return;
       unawaited(Prefs.setString(_persistedCacheKey, jsonEncode(payload)));
     } catch (_) {
       // Saving is only a speed optimisation; never affect the request.
@@ -218,6 +272,80 @@ class EcoLoopApi {
     for (final path in paths) {
       unawaited(get(path).then<void>((_) {}, onError: (Object _) {}));
     }
+  }
+
+  bool _prefetchingAccountPages = false;
+
+  /// Loads the data behind the profile/settings pages (My Orders, Reviews,
+  /// My Listings, Addresses, ReMakers, Following) while the profile screen is
+  /// open, so tapping any of them shows content at once. At most three
+  /// requests run together; data refreshed in the last two minutes is skipped.
+  Future<void> prefetchAccountPages() async {
+    if (_prefetchingAccountPages || _token.isEmpty) return;
+    if (!Prefs.getBool('isLoggedIn')) return;
+    if (Prefs.getString('userRole').toLowerCase() == 'artist') return;
+    _prefetchingAccountPages = true;
+    try {
+      const paths = <String>[
+        '/orders',
+        '/payments',
+        '/my/reviews',
+        '/my/products',
+        '/addresses',
+        '/my/following',
+        '/artists',
+        '/categories',
+      ];
+      final now = DateTime.now();
+      final due = paths.where((path) {
+        final cached = _getCache[_cacheKey(path, const <String, dynamic>{})];
+        return cached == null ||
+            now.difference(cached.lastRefreshAt) > const Duration(minutes: 2);
+      }).toList();
+
+      for (var i = 0; i < due.length; i += 3) {
+        await Future.wait<void>(
+          due.skip(i).take(3).map((path) async {
+            final key = _cacheKey(path, const <String, dynamic>{});
+            final cached = _getCache[key];
+            try {
+              if (cached != null) {
+                await _refreshCachedEntry(key, cached, force: true);
+              } else {
+                await get(path);
+              }
+            } catch (_) {
+              // Prefetch only; the page itself handles errors when opened.
+            }
+          }),
+        );
+      }
+    } finally {
+      _prefetchingAccountPages = false;
+    }
+  }
+
+  /// The cached response for [path] without any network request, or null.
+  dynamic peekCached(String path) {
+    final cached = _getCache[_cacheKey(path, const <String, dynamic>{})];
+    return cached == null ? null : _copyJsonValue(cached.value);
+  }
+
+  /// Stores a response a screen fetched itself, so other screens (and the
+  /// next app start) see the same fresh data.
+  void primeCache(String path, dynamic value) {
+    final ttl = _cacheTtlFor(path, const <String, dynamic>{});
+    if (ttl == null) return;
+    final now = DateTime.now();
+    _getCache[_cacheKey(path, const <String, dynamic>{})] = _CachedGet(
+      value: _copyJsonValue(value),
+      expiresAt: now.add(ttl),
+      path: path,
+      query: const <String, dynamic>{},
+      lastRefreshAt: now,
+      lastAccessedAt: now,
+    );
+    _schedulePersist(path);
   }
 
   /// GET wrapper.
@@ -536,6 +664,7 @@ class EcoLoopApi {
       '/artist/product-reviews',
       '/selling/orders',
       '/orders',
+      '/payments',
       '/profile',
       '/auth/me',
       '/addresses',
@@ -617,6 +746,7 @@ class EcoLoopApi {
       '/artist/product-reviews',
       '/selling/orders',
       '/orders',
+      '/payments',
       '/profile',
       '/auth/me',
       '/addresses',

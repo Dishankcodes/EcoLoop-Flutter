@@ -84,6 +84,9 @@ class _ProfileState extends State<Profile> {
     // content does not wait for order/listing/wishlist counts.
     _loadProfile();
     _loadProfileCounts();
+    // Load the pages listed on this screen in the background, so opening
+    // My Orders, Reviews, Listings, Addresses, ReMakers or Following is instant.
+    unawaited(EcoLoopApi.instance.prefetchAccountPages());
   }
 
   void _onSharedProfileChanged() {

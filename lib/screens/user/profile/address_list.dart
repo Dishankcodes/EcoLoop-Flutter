@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app_theme/user/app_colors.dart';
 import '../../../app_theme/user/app_text_styles.dart';
+import '../../../services/ecoloop_api.dart';
 import '../../../shared_preferences_util.dart';
 import 'add_address.dart';
 
@@ -137,7 +138,10 @@ class _AddressListState extends State<AddressList> {
       return;
     }
 
-    final cached = _addressCache[token];
+    // Fall back to the copy prefetched by the profile screen (or saved from
+    // the last visit) so the list appears at once; the request below still
+    // fetches the latest addresses.
+    final cached = _addressCache[token] ?? _sharedCachedAddresses();
     if (cached != null) {
       setState(() {
         _addresses = List<AddressItem>.of(cached);
@@ -167,6 +171,7 @@ class _AddressListState extends State<AddressList> {
       }
 
       dynamic data = outer.containsKey('data') ? outer['data'] : raw;
+      if (token == _token) EcoLoopApi.instance.primeCache('/addresses', data);
       if (data is Map) {
         data = data['addresses'] ?? data['items'] ?? data['results'] ?? [];
       }
@@ -193,6 +198,20 @@ class _AddressListState extends State<AddressList> {
     } finally {
       dio.close(force: true);
     }
+  }
+
+  List<AddressItem>? _sharedCachedAddresses() {
+    dynamic data = EcoLoopApi.instance.peekCached('/addresses');
+    if (data == null) return null;
+    if (data is Map) {
+      data = data['addresses'] ?? data['items'] ?? data['results'] ?? [];
+    }
+    final parsed = <AddressItem>[];
+    for (final item in _list(data)) {
+      final map = _map(item);
+      if (map.isNotEmpty) parsed.add(AddressItem.fromMap(map));
+    }
+    return parsed;
   }
 
   Future<Map<String, dynamic>> _sendMutation(

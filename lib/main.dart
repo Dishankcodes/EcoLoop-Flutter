@@ -16,6 +16,10 @@ void main() async {
   // for the first screens while the splash screen is visible.
   EcoLoopApi.instance.restorePersistedCache();
   EcoLoopApi.instance.warmUp();
+  // After the first screen has its data, quietly load the account pages too.
+  Timer(const Duration(seconds: 6), () {
+    unawaited(EcoLoopApi.instance.prefetchAccountPages());
+  });
 
   runApp(const EcoLoopApp());
 }
